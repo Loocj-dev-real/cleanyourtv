@@ -50,6 +50,21 @@ final class DockSlots {
         return dockRow && (singleRow || position < dockSize);
     }
 
+    /** All dock keys, not only the first row: the dock can grow past the visible slots with "Add to dock". */
+    static int dockCountAll(List<String> keys, Set<String> dock) {
+        int n = 0;
+        for (String k : keys) if (dock.contains(k)) n++;
+        return n;
+    }
+
+    /** Puts every dock key first in its current order, however many there are. */
+    static List<String> dockFirstAll(List<String> keys, Set<String> dock) {
+        List<String> head = new ArrayList<>(), tail = new ArrayList<>();
+        for (String k : keys) (dock.contains(k) ? head : tail).add(k);
+        head.addAll(tail);
+        return head;
+    }
+
     /** A position focus can land on: an empty slot sends it to the last dock app. */
     static int focusable(int position, int docked, int empty) {
         return empty > 0 && position >= docked && position < docked + empty ? docked - 1 : position;

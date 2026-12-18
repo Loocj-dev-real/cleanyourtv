@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Soft radial glow behind the hero logo. Tinted at runtime to the focused app's colour. No blur, one small view. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:type="radial"
+        android:centerX="0.5"
+        android:centerY="0.5"
+        android:gradientRadius="50%"
+        android:startColor="#66FFFFFF"
+        android:endColor="#00FFFFFF" />
+</shape>

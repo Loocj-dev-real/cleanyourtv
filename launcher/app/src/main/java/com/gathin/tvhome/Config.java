@@ -307,6 +307,14 @@ final class Config {
     final boolean boostPill;
     /** Showcase app logo on the empty opposite side of the Dock 1 hero shelf (config.xml / theme hero_logo). */
     final boolean heroLogo;
+    /** More dock apps than the row shows: Left/Right slides the window, stopping at the last app. */
+    final boolean dockScroll;
+    /** Slow breathing glow on the hero logo (config.xml / theme hero_logo_pulse). */
+    final boolean heroLogoPulse;
+    /** Pure-code OLED dot-matrix background (config.xml / theme oled_dot_matrix). */
+    final boolean oledDotMatrix;
+    /** Circular-arc hero logo carousel (config.xml / theme arc_carousel). */
+    final boolean arcCarousel;
 
     private Config(List<String> dockApps, boolean fillDock, List<String> hiddenApps, List<String> libraryApps, List<String> libraryExcludedApps, String liveTvPackage,
                    String liveTvAction, String liveTvInputId, Map<String, String> launchActions, Map<String, String> appLabels,
@@ -327,7 +335,8 @@ final class Config {
                    boolean weatherEnabled, String weatherCity, String weatherLat, String weatherLon,
                    boolean pinLockEnabled, String pinLockCode, int pinLockStartMin, int pinLockEndMin,
                    boolean autoLaunchEnabled, int autoLaunchTimeMin, String autoLaunchPackage,
-                   boolean singleAppMode, boolean boostPill, boolean heroLogo) {
+                   boolean singleAppMode, boolean boostPill, boolean heroLogo,
+                    boolean dockScroll, boolean heroLogoPulse, boolean oledDotMatrix, boolean arcCarousel) {
         this.handleViewInputs = handleViewInputs;
         this.tileMenu = tileMenu;
         this.inputKeycodes = inputKeycodes;
@@ -463,6 +472,10 @@ final class Config {
         this.singleAppMode = singleAppMode;
         this.boostPill = boostPill;
         this.heroLogo = heroLogo;
+        this.dockScroll = dockScroll;
+        this.heroLogoPulse = heroLogoPulse;
+        this.oledDotMatrix = oledDotMatrix;
+        this.arcCarousel = arcCarousel;
     }
 
     /** A known glow_style, or radial (the default) for anything else. */
@@ -620,6 +633,10 @@ final class Config {
         boolean singleAppMode = res.getBoolean(R.bool.single_app_mode);
         boolean boostPill = res.getBoolean(R.bool.boost_pill);
         boolean heroLogo = res.getBoolean(R.bool.hero_logo);
+        boolean dockScroll = res.getBoolean(R.bool.dock_scroll);
+        boolean heroLogoPulse = res.getBoolean(R.bool.hero_logo_pulse);
+        boolean oledDotMatrix = res.getBoolean(R.bool.oled_dot_matrix);
+        boolean arcCarousel = res.getBoolean(R.bool.arc_carousel);
         boolean applied = false;
 
         File dir = dir(ctx);
@@ -754,6 +771,10 @@ final class Config {
             singleAppMode = bool(json, "single_app_mode", singleAppMode);
             boostPill = bool(json, "boost_pill", boostPill);
             heroLogo = bool(json, "hero_logo", heroLogo);
+            dockScroll = bool(json, "dock_scroll", dockScroll);
+            heroLogoPulse = bool(json, "hero_logo_pulse", heroLogoPulse);
+            oledDotMatrix = bool(json, "oled_dot_matrix", oledDotMatrix);
+            arcCarousel = bool(json, "arc_carousel", arcCarousel);
         }
         // A top-bar app is moved there, not copied: it leaves the grid.
         for (String pkg : topBarApps) if (!hidden.contains(pkg)) hidden.add(pkg);
@@ -820,7 +841,8 @@ final class Config {
                 Math.max(0, Math.min(600, openOnStartNetworkWait)), openOnStartOnWake, iconOnlyVpn, clockFormat, backOpensClock, glowSnap,
                 settingsKeyClearTask, settingsButtonPanel, weatherEnabled, weatherCity, weatherLat, weatherLon,
                 pinLockEnabled, pinLockCode, clampMinute(pinLockStartMin), clampMinute(pinLockEndMin),
-                autoLaunchEnabled, clampMinute(autoLaunchTimeMin), autoLaunchPackage, singleAppMode, boostPill, heroLogo);
+                autoLaunchEnabled, clampMinute(autoLaunchTimeMin), autoLaunchPackage, singleAppMode, boostPill, heroLogo,
+                dockScroll, heroLogoPulse, oledDotMatrix, arcCarousel);
         ProPrefs.syncFromConfig(ctx, cfg);
         return cfg;
     }

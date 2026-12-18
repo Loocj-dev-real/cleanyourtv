@@ -65,6 +65,11 @@ final class WallpaperPlayer {
     private int[] sun;
 
     WallpaperPlayer(Context context, FrameLayout root, Config config) {
+        this(context, root, config, true);
+    }
+
+    /** @param showWallpaper false keeps the collection out of the view tree and memory (oled_dot_matrix). */
+    WallpaperPlayer(Context context, FrameLayout root, Config config, boolean showWallpaper) {
         this.root = root;
         backgroundColor = config.backgroundColor;
         files = new ArrayList<>(config.wallpapers);
@@ -90,13 +95,17 @@ final class WallpaperPlayer {
         image = new ImageView(context);
         image.setScaleType(ImageView.ScaleType.CENTER_CROP);
         image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        names = config.wallpaperCaptions && config.wallpaperEnabled && !files.isEmpty()
+        boolean show = showWallpaper && config.wallpaperEnabled && !files.isEmpty();
+        // oled_dot_matrix draws its own backdrop: no caption view, no wallpaper bitmap, nothing decoded.
+        names = show && config.wallpaperCaptions
                 ? WallpaperCaptions.read(files.get(0).getParentFile()) : Collections.emptyMap();
         caption = names.isEmpty() ? null : makeCaption(context, root);
-        if (config.wallpaperEnabled && !files.isEmpty()) {
+        if (show) {
             root.addView(image, 0, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             showFirst();
+        } else if (!showWallpaper) {
+            files.clear();
         }
     }
 

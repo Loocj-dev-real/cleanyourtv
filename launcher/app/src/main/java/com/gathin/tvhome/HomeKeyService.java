@@ -2,6 +2,7 @@ package com.gathin.tvhome;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.AccessibilityServiceInfo;
+import android.annotation.SuppressLint;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
@@ -317,6 +318,7 @@ public class HomeKeyService extends AccessibilityService {
         evaluateProSchedules();
     }
 
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")  // API 33+ passes RECEIVER_NOT_EXPORTED below; old Android has no flag overload.
     private void registerProReceiver() {
         if (proReceiver != null) return;
         proReceiver = new BroadcastReceiver() {

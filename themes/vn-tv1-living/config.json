@@ -6,7 +6,7 @@
     "com.antigem.ch.thvl1",
     "com.antigem.ch.htv7"
   ],
-  "fill_dock": true,
+  "fill_dock": false,
   "columns": 5,
   "rows_below_dock": 0,
   "app_labels": [
@@ -34,8 +34,10 @@
   "focus_overshoot": false,
   "reduced_motion": false,
   "animations": true,
-  "advanced_effects": true,
+  "advanced_effects": false,
   "hero_logo": true,
+  "oled_dot_matrix": true,
+  "arc_carousel": true,
   "show_inputs_pill": true,
   "icon_only_buttons": true,
   "wifi_status_color": true,
@@ -77,5 +79,11 @@
   "pin_lock_code": "2301",
   "pin_lock_start_min": 970,
   "pin_lock_end_min": 1020,
-  "auto_launch_enabled": false
+  "auto_launch_enabled": false,
+  "dock_scroll": true,
+  "hero_logo_pulse": true,
+  "glow_snap": true,
+  "wallpaper_rotation_minutes": 3,
+  "wallpaper_order": "shuffle",
+  "wallpaper_dim": 12
 }

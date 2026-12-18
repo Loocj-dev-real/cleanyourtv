@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Quick settings opened by the remote's Settings button: the Inputs dropdown's glass panel, placed
-     under the Settings pill so it lines up on Home and sits top right over any app. -->
+     under the Settings pill so it lines up on Home and sits top right over any app. Compact so it leaves
+     the picture alone. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/scrim"
     android:layout_width="match_parent"
@@ -8,15 +9,16 @@
 
     <LinearLayout
         android:id="@+id/panel"
-        android:layout_width="wrap_content"
-        android:minWidth="280dp"
+        android:layout_width="260dp"
+        android:minWidth="200dp"
+        android:maxWidth="300dp"
         android:layout_height="wrap_content"
         android:layout_gravity="top|end"
-        android:layout_marginTop="105dp"
-        android:layout_marginEnd="56dp"
+        android:layout_marginTop="88dp"
+        android:layout_marginEnd="40dp"
         android:orientation="vertical"
         android:background="@drawable/glass_panel"
-        android:padding="6dp"
+        android:padding="4dp"
         android:elevation="12dp">
 
         <LinearLayout
@@ -25,10 +27,10 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
             android:focusable="false"
             android:clickable="false"
             android:descendantFocusability="blocksDescendants">
@@ -40,7 +42,7 @@
                 android:format12Hour="h:mm a"
                 android:format24Hour="HH:mm"
                 android:textColor="#FFFFFFFF"
-                android:textSize="22sp"
+                android:textSize="18sp"
                 android:fontFamily="@string/font_medium"
                 android:fontFeatureSettings="tnum"
                 android:includeFontPadding="false" />
@@ -49,15 +51,15 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:layout_marginStart="16dp"
+                android:layout_marginStart="10dp"
                 android:gravity="end|center_vertical"
                 android:orientation="horizontal">
 
                 <ImageView
                     android:id="@+id/quickWeatherIcon"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:layout_marginEnd="6dp"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginEnd="4dp"
                     android:src="@drawable/ic_weather_partly_cloudy"
                     android:importantForAccessibility="no" />
 
@@ -68,7 +70,7 @@
                     android:singleLine="true"
                     android:ellipsize="end"
                     android:textColor="#D9FFFFFF"
-                    android:textSize="13sp"
+                    android:textSize="11sp"
                     android:fontFamily="@string/font_medium"
                     android:includeFontPadding="false" />
             </LinearLayout>
@@ -77,9 +79,9 @@
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:layout_marginStart="8dp"
-            android:layout_marginEnd="8dp"
-            android:layout_marginBottom="4dp"
+            android:layout_marginStart="6dp"
+            android:layout_marginEnd="6dp"
+            android:layout_marginBottom="3dp"
             android:background="#22FFFFFF" />
 
         <LinearLayout

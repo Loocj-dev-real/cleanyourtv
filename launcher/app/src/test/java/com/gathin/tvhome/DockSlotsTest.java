@@ -22,6 +22,14 @@ public class DockSlotsTest {
         assertFalse(DockSlots.inDockRow(false, true, 0, 6));
     }
 
+    @Test public void theDockCanHoldMoreAppsThanTheVisibleSlots() {
+        List<String> keys = Arrays.asList("grid1", "dockA", "grid2", "dockB", "dockC");
+        Set<String> dock = set("dockA", "dockB", "dockC");
+        assertEquals(3, DockSlots.dockCountAll(keys, dock));
+        assertEquals(Arrays.asList("dockA", "dockB", "dockC", "grid1", "grid2"),
+                DockSlots.dockFirstAll(keys, dock));
+    }
+
     private static Set<String> set(String... keys) {
         return new HashSet<>(Arrays.asList(keys));
     }

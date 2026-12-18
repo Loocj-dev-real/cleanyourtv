@@ -5,6 +5,14 @@
     android:layout_height="match_parent"
     android:background="#FF000000">
 
+    <!-- Pure-code OLED dot-matrix backdrop (oled_dot_matrix), behind every other layer. -->
+    <com.gathin.tvhome.OledDotMatrixView
+        android:id="@+id/oledMatrix"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone"
+        android:importantForAccessibility="no" />
+
     <!-- Time-of-day backdrop, drawn once a minute (config.xml sky_intensity; 0 keeps it hidden). -->
     <com.gathin.tvhome.SkyView
         android:id="@+id/sky"
@@ -145,6 +153,8 @@
             android:id="@+id/heroName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:maxWidth="360dp"
+            android:ellipsize="end"
             android:textColor="#FFFFFFFF"
             android:textSize="48sp"
             android:fontFamily="@string/font_light"
@@ -175,6 +185,18 @@
             android:visibility="gone" />
     </LinearLayout>
 
+    <!-- Slow breathing glow behind the hero logo (hero_logo_pulse). -->
+    <View
+        android:id="@+id/heroLogoGlow"
+        android:layout_width="250dp"
+        android:layout_height="158dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="-20dp"
+        android:layout_marginEnd="53dp"
+        android:background="@drawable/hero_logo_glow"
+        android:alpha="0"
+        android:importantForAccessibility="no" />
+
     <ImageView
         android:id="@+id/heroLogo"
         android:layout_width="210dp"
@@ -189,6 +211,14 @@
         android:focusable="false"
         android:importantForAccessibility="no"
         android:contentDescription="@null" />
+
+    <!-- Circular-arc logo carousel (arc_carousel), over the hero logo's place and under the top bar. -->
+    <com.gathin.tvhome.ArcCarouselView
+        android:id="@+id/arcCarousel"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone"
+        android:importantForAccessibility="no" />
 
     <LinearLayout
         android:layout_width="match_parent"

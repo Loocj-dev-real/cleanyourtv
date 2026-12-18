@@ -96,6 +96,8 @@ The launcher's own page has these rows, top to bottom:
   transitions; they may use more memory) once animations are on.
 - **Open on start**, only with `open_on_start_choice`: Off, or an app that opens instead of Home the first
   time Home comes up after the TV starts. Once per boot, so Home and Back still reach the launcher.
+- **Pro Controls &amp; Protection**: the fork's optional PIN-lock window, daily auto-launch, single-app memory
+  cleanup, boost pill, weather city and physical remote hotkeys. Pushing a theme sets these per TV.
 - **Follow theme (reset on-TV choices)**, which clears every choice above. Pushing or resetting a theme
   clears them too.
 - **Choose default home** opens Android's home picker, and **TV system settings** the TV's own settings

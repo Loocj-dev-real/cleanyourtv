@@ -675,6 +675,22 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         return -1;
     }
 
+    /**
+     * Slides the dock window by one without a structural move: the views keep their slots and only the dock
+     * range is rebound. That is one rebind per visible tile instead of moving a tile through the whole dock and
+     * refocusing it, which kept the shelf and the glow redrawing through every key press.
+     */
+    void rotateDock(boolean forward, int docked) {
+        int before = items.size();
+        DockWindow.rotate(items, forward, docked);
+        if (items.size() == before && docked > 1) notifyItemRangeChanged(0, docked);
+    }
+
+    /** How many apps the dock holds, which may be more than the slots on screen when it scrolls. */
+    int dockedCount() {
+        return docked;
+    }
+
     /** Dock slots that hold an app: the whole dock unless some slots are empty. */
     int dockFilled() {
         return emptySlots > 0 ? docked : dockSize;

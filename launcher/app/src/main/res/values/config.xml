@@ -597,4 +597,19 @@
     <bool name="boost_pill">true</bool>
     <!-- Focused app logo card shown on the opposite side of Dock 1 shelf. -->
     <bool name="hero_logo">true</bool>
+    <!-- Sliding dock window: when dock_apps holds more apps than the row shows, Left/Right at the dock edge
+         rotates the oldest one to the end of the dock, stopping at the last app. Off by default; a theme can
+         set "dock_scroll": true. -->
+    <bool name="dock_scroll">false</bool>
+    <!-- Slow breathing glow on the hero logo. Off by default, ignored with reduced_motion; a theme can set
+         "hero_logo_pulse": true. -->
+    <bool name="hero_logo_pulse">false</bool>
+    <!-- Pure-code OLED flowing dot-matrix background: a 52x30 grid of crisp dots on #060709 with a
+         domain-warped accent ribbon, replacing the wallpaper/sky/artwork layers. Off by default; a
+         theme can set "oled_dot_matrix": true. -->
+    <bool name="oled_dot_matrix">false</bool>
+    <!-- Circular-arc hero logo carousel: the focused app's logo at the apex with neighbouring dock
+         logos curving down on both sides, rotating with D-pad moves. Off by default; a theme can set
+         "arc_carousel": true. -->
+    <bool name="arc_carousel">false</bool>
 </resources>

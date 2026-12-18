@@ -1,6 +1,9 @@
 package com.gathin.tvhome;
 
+import android.animation.Animator;
+import android.animation.AnimatorListenerAdapter;
 import android.animation.ArgbEvaluator;
+import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.Dialog;
@@ -168,6 +171,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private ImageView heroArt;
     private ImageView heroLogo;
     private boolean heroLogoEnabled = true;
+    private OledDotMatrixView oledMatrix;
+    private ArcCarouselView arcCarousel;
+    private boolean oledMode;
+    private boolean arcMode;
+    private boolean dynamicAccentMode;
+    /** One synced accent colour for the wave, focus rim, indicator dots and arc glow. */
+    private int dynamicAccent = DynamicColors.softenTowardSilver(DynamicColors.FALLBACK);
+    private int dynamicAccentTarget = DynamicColors.softenTowardSilver(DynamicColors.FALLBACK);
+    private ValueAnimator dynamicAccentAnimator;
+    private String dynamicAccentPackage;
+    private String dynamicAccentPendingPackage;
+    private int heroDotsActive = -1;
     private String heroLogoKey;
     private String heroTargetKey;
     private static final DecelerateInterpolator HERO_EASE = new DecelerateInterpolator(1.5f);
@@ -279,6 +294,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private boolean dockRow;
     /** config single_row: every app in the dock's row, scrolling sideways, no grid below. */
     private boolean singleRow;
+    /** config dock_scroll: more dock apps than slots, with Left/Right sliding a window over them. */
+    private boolean dockScroll;
+    private int dockSlides;
+    /** True for the frame a dock slide rebinds its tiles: shelf, glow and glass snap instead of fading. */
+    private boolean dockSliding;
+    /** config hero_logo_pulse: a slow glow behind the hero logo. */
+    private boolean logoPulse;
+    private View heroLogoGlow;
+    private ObjectAnimator logoPulseAnimator;
     /** The highlight springs past its target (config.xml, focus_overshoot); false goes straight there. */
     private boolean focusOvershoot;
     /** Festive skin from the theme (see Festival); applied while it is active today. */
@@ -385,6 +409,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private int dockEditSlot = -1;
     /** Tile menu's "Add to dock": the app waiting for a dock place in edit-dock mode, or null. */
     private String dockEditAppKey;
+    /** "Add to dock" appends after the last dock app instead of replacing a visible slot: the dock can grow freely. */
+    private boolean dockEditAppend;
     private AppLibraryDialog appLibrary;
     private boolean appLibrarySelection;
     private boolean libraryOkOpens;
@@ -451,13 +477,25 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private final BroadcastReceiver packageReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
+            String action = intent.getAction();
+            String changedPkg = intent.getData() != null ? intent.getData().getSchemeSpecificPart() : null;
+            if (changedPkg != null && (Intent.ACTION_PACKAGE_ADDED.equals(action)
+                    || Intent.ACTION_PACKAGE_REPLACED.equals(action)
+                    || Intent.ACTION_PACKAGE_REMOVED.equals(action)
+                    || Intent.ACTION_PACKAGE_CHANGED.equals(action))) {
+                DynamicAppColorExtractor.invalidate(changedPkg);
+                if (changedPkg.equals(dynamicAccentPendingPackage)) dynamicAccentPendingPackage = null;
+                // An updated APK can bring new artwork: forget the colour shown for it so the next focus re-reads it.
+                if (changedPkg.equals(dynamicAccentPackage)) dynamicAccentPackage = null;
+            }
             // Updates send REMOVED followed by ADDED; keep the tile until the new APK is ready.
-            if (Intent.ACTION_PACKAGE_REMOVED.equals(intent.getAction())
+            if (Intent.ACTION_PACKAGE_REMOVED.equals(action)
                     && intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return;
             // In the background this only marks the tiles stale; onResume rebuilds them once.
             if (!tileRefresh.onPackagesChanged()) return;
             reloadApps(false);
             if (appLibrary != null) appLibrary.refresh();
+            if (dynamicAccentMode) refreshDynamicAccent(lastFocused);
         }
     };
     // Right after boot the clock is often wrong until network time arrives; don't wait a minute to catch up.
@@ -529,6 +567,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         reducedMotion = cfg.reducedMotion;
         dockRow = cfg.dockRow;
         singleRow = cfg.singleRow;
+        dockScroll = cfg.dockScroll;
+        dockSlides = 0;
         focusOvershoot = cfg.focusOvershoot;
         festival = cfg.festival;
         festive = festival.active(LocalDate.now());
@@ -553,23 +593,45 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         sourcePanelExtra = cfg.sourcePanelExtra;
         coocaaSources = cfg.coocaaSources;
 
+        // The dot matrix and arc carousel paths need dynamic accents; oled mode also hides the wallpaper.
+        oledMode = cfg.oledDotMatrix;
+        arcMode = cfg.arcCarousel;
+        dynamicAccentMode = oledMode || arcMode;
+
         root = findViewById(R.id.root);
-        root.setBackgroundColor(cfg.backgroundColor);
-        // root fills the window with an opaque colour (Config keeps background_color opaque), so the window's own
-        // black under it is a second full-screen fill on every frame for nothing. The starting window still uses
-        // the theme's background, so launch looks the same.
+        // The dot matrix paints its own opaque OLED black: a root colour under it would be a second full-screen
+        // fill on every frame. Otherwise root fills the window with the theme's opaque background.
+        if (oledMode) root.setBackground(null);
+        else root.setBackgroundColor(cfg.backgroundColor);
+        // The window's own black under the root is a second full-screen fill on every frame for nothing. The
+        // starting window still uses the theme's background, so launch looks the same.
         getWindow().setBackgroundDrawable(null);
-        wallpaperPlayer = new WallpaperPlayer(this, root, cfg);
+        wallpaperPlayer = new WallpaperPlayer(this, root, cfg, !oledMode);
         sky = findViewById(R.id.sky);
         sky.setIntensity(cfg.skyIntensity);
+        if (oledMode) sky.setVisibility(View.GONE);
+        oledMatrix = findViewById(R.id.oledMatrix);
+        if (oledMode) {
+            oledMatrix.setVisibility(View.VISIBLE);
+            oledMatrix.setAccentColor(dynamicAccent);
+        } else {
+            oledMatrix.setVisibility(View.GONE);
+        }
+        arcCarousel = findViewById(R.id.arcCarousel);
+        arcCarousel.setVisibility(View.GONE);
         glass = findViewById(R.id.glass);
         glass.setStyle(cfg.glassStyle);
-        if (festive) glass.setAccent(festival.accentColor());
+        if (dynamicAccentMode) {
+            glassAccent = dynamicAccent;
+            glass.setAccent(dynamicAccent);
+        } else if (festive) {
+            glass.setAccent(festival.accentColor());
+        }
         ambient = findViewById(R.id.ambient);
         // The glow is one bitmap, so its alpha can be applied while drawing it. Otherwise every frame of
         // a fade renders it into a full-screen offscreen buffer first.
         ambient.forceHasOverlappingRendering(false);
-        ambientGlow = cfg.ambientGlow;
+        ambientGlow = cfg.ambientGlow && !oledMode;
         glowSnap = cfg.glowSnap;
         appGlow = cfg.appGlow;
         if (!ambientGlow) ambient.setVisibility(View.GONE);
@@ -583,20 +645,29 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         heroArt = findViewById(R.id.heroArt);
         heroLogo = findViewById(R.id.heroLogo);
         heroLogo.forceHasOverlappingRendering(false);
-        heroLogoEnabled = cfg.heroLogo;
+        heroLogoGlow = findViewById(R.id.heroLogoGlow);
+        heroLogoGlow.forceHasOverlappingRendering(false);
+        heroLogoEnabled = cfg.heroLogo && !arcMode;
         cinematic = cfg.cinematicHome;
         glowStyle = cfg.glowStyle;
         heroDotsShown = cfg.cinematicDots;
         cinematicWhiteFocus = cfg.cinematicWhiteFocus;
-        heroArtAlpha = cfg.cinematicArt / 100f;
-        if (cinematic) setUpCinematicShelf(cfg.cinematicScrim);
+        heroArtAlpha = oledMode ? 0f : cfg.cinematicArt / 100f;
+        if (cinematic) setUpCinematicShelf(oledMode ? 0 : cfg.cinematicScrim);
         // dock_title false: the name above the dock (and the cinematic lines under it) never shows; the glow
         // still follows the dock.
         if (!cfg.dockTitle) {
             hero.setVisibility(View.GONE);
             heroLogo.setVisibility(View.GONE);
-        } else if (!heroLogoEnabled) {
+        } else if (!heroLogoEnabled || arcMode) {
             heroLogo.setVisibility(View.GONE);
+        }
+        logoPulse = !arcMode && LogoPulse.enabled(cfg.heroLogoPulse, cfg.reducedMotion)
+                && heroLogo.getVisibility() == View.VISIBLE;
+        heroLogoGlow.setVisibility(logoPulse ? View.VISIBLE : View.GONE);
+        if (arcMode) {
+            heroLogo.setVisibility(View.GONE);
+            heroLogoGlow.setVisibility(View.GONE);
         }
         greeting = findViewById(R.id.greeting);
         clockBlock = findViewById(R.id.leftBlock);
@@ -780,6 +851,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         Order savedOrder = Order.load(Order.file(this));
         adapter.setSavedOrder(Order.ranks(savedOrder, dockApps), Order.docked(savedOrder, dockApps));
         grid.setAdapter(adapter);
+        if (arcMode) {
+            arcCarousel.bindAdapter(adapter);
+            arcCarousel.setAnimateDuration(reducedMotion ? 1L : 300L);
+            arcCarousel.setAccentColor(dynamicAccent);
+            arcCarousel.setShown(false);
+        }
 
         // tvOS layout: push the dock row towards the bottom of the screen, leaving room for
         // rows_below_dock grid rows under it; the rest of the grid stays below until you press Down.
@@ -1033,6 +1110,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener(glassFocusListener);
 
         packageFilter.addAction(Intent.ACTION_PACKAGE_ADDED);
+        packageFilter.addAction(Intent.ACTION_PACKAGE_REPLACED);
         packageFilter.addAction(Intent.ACTION_PACKAGE_REMOVED);
         packageFilter.addAction(Intent.ACTION_PACKAGE_CHANGED);
         packageFilter.addDataScheme("package");
@@ -1196,6 +1274,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         super.onResume();
         resumed = true;
         inFront = true;
+        // The wave resumes from its accumulated phase; the window-focus callback starts it once Home is focused.
+        if (oledMode) oledMatrix.setActive(true);
+        if (arcMode) arcCarousel.resumeAnimation();
         // A festival that started or ended while Home was in the background: rebuild with or without it.
         if (festive != festival.active(LocalDate.now())) {
             recreate();
@@ -1347,6 +1428,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             startPendingSettingsReorder();
             showCardPrompt();
         }
+        if (dynamicAccentMode) refreshDynamicAccent(lastFocused);
     }
 
     /** True when PackageManager reports apps changed since the last rebuild (one binder call). */
@@ -1382,6 +1464,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         cards = moduleCards ? CardFeature.run(() -> Cards.discover(this, hiddenApps,
                 () -> Cards.load(Cards.storeFile(this)), leanback), none) : none;
         adapter.reload(cards.isEmpty() ? none : CardFeature.run(() -> Cards.shown(cards), none), leanback);
+        if (arcMode) arcCarousel.onAdapterChanged();
         lastFocusedKey = returnKey;
         lastFocused = returnSlot;
         packageSequence = currentPackageSequence(packageSequence);
@@ -1422,6 +1505,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         super.onPause();
         resumed = false;
         inFront = false;
+        // No frames while another app is in front (0% background draw cost while watching TV).
+        if (oledMode) oledMatrix.setActive(false);
+        if (arcMode) arcCarousel.pauseAnimation();
+        finishDynamicAccent();
         // No UP reaches a paused Home, so a vendor-key hold it saw go down would still open its app later.
         // Only Home's own share is dropped: a key service that saw the same DOWN keeps its hold.
         RemoteKeys.release(this);
@@ -1434,6 +1521,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         ambient.animate().cancel();
         heroArt.animate().cancel();
         heroLogo.animate().cancel();
+        stopLogoPulse();
         handler.removeCallbacks(minuteTick);
         handler.removeCallbacks(openWhenOnline);
         startPending = null;   // leaving Home before the network came back: the boot's app stays closed
@@ -1478,6 +1566,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // RUNNING_LOW and CRITICAL also arrive while Home is visible when an accessibility service keeps the
         // process in the foreground; never blank the screen the owner is looking at.
         if (!MemoryTrimPolicy.shouldRelease(level, started)) return;
+        DynamicAppColorExtractor.trimCache();
+        if (arcMode) arcCarousel.trimMemory();
         adapter.clear();
         // Detach the adapter too: with Home stopped no layout pass runs, so the tile views (and the bitmaps
         // they hold) would stay attached until Home comes back. setAdapter(null) recycles them now.
@@ -1521,6 +1611,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (dynamicAccentAnimator != null) {
+            dynamicAccentAnimator.cancel();
+            dynamicAccentAnimator = null;
+        }
         ViewTreeObserver tree = getWindow().getDecorView().getViewTreeObserver();
         if (tree.isAlive()) tree.removeOnGlobalFocusChangeListener(glassFocusListener);
         RemoteKeys.release(this);
@@ -1581,7 +1675,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         // A real key, not onUserInteraction: that also runs when the firmware starts Live TV over Home at power-on.
-        if (event.getAction() == KeyEvent.ACTION_DOWN) HomeKeyService.keyOnHome();
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            HomeKeyService.keyOnHome();
+            // Any remote key wakes the wave and restarts its 45 s idle countdown.
+            if (oledMode) oledMatrix.onUserInteraction();
+        }
         if (homeIgnoreChannelKeys && RemoteKeys.isChannelKey(event.getKeyCode())) return true;
         // Handle hardware hotkeys on Home when filtering is paused or the firmware sends vendor keys here directly.
         if (resumed) {
@@ -1738,8 +1836,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (!down) {
                 int n = adapter.movableCount();
                 if (dockEditAppKey != null) {
-                    if (pos < Math.min(COLUMNS, n)) {
-                        int from = adapter.positionOf(dockEditAppKey);
+                    int from = adapter.positionOf(dockEditAppKey);
+                    if (dockEditAppend) {
+                        // The extra app goes after the last dock app, so the dock grows past the visible slots.
+                        int slot = adapter.dockedCount();
+                        if (from >= 0 && slot < n) swapIntoDock(slot, from);
+                        else endReorder();
+                    } else if (pos < Math.min(COLUMNS, n)) {
                         if (from >= 0) swapIntoDock(pos, from);
                         else endReorder();
                     }
@@ -1778,8 +1881,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             Toast.makeText(this, R.string.dock_edit_pick_app, Toast.LENGTH_LONG).show();
         } else {
             dockEditAppKey = key;
-            focusTile(0);
-            Toast.makeText(this, R.string.dock_edit_pick_place, Toast.LENGTH_LONG).show();
+            dockEditAppend = true;
+            focusTile(Math.min(COLUMNS, n - 1));
+            Toast.makeText(this, R.string.dock_edit_append_hint, Toast.LENGTH_LONG).show();
         }
     }
 
@@ -1838,7 +1942,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         reordering = false;
         dimOthers();   // drop() ran while reordering was still on; restore full brightness now the mode is off
         adapter.setReordering(false);
-        glass.setAccent(festive ? festival.accentColor() : 0);
+        if (dynamicAccentMode) {
+            glassAccent = dynamicAccent;
+            glass.setAccent(dynamicAccent);
+        } else {
+            glass.setAccent(festive ? festival.accentColor() : 0);
+        }
         btnReorder.setActivated(false);
         List<String> keys = adapter.movableKeys();
         List<String> before = orderAtStart;
@@ -1847,9 +1956,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // come back after the mode go after it (#499). With fill_dock true every dock slot holds an app anyway.
         int docked = -1;
         if (fillDockLeavesSlots) {
-            docked = DockSlots.dockCount(keys, COLUMNS, dockInSession);
-            keys = DockSlots.dockFirst(keys, COLUMNS, dockInSession);
+            docked = DockSlots.dockCountAll(keys, dockInSession);
+            keys = DockSlots.dockFirstAll(keys, dockInSession);
         }
+        dockEditAppend = false;
         dockInSession = null;
         if (!keys.equals(before) || (fillDockLeavesSlots && docked != dockedAtStart)) {
             Order order = new Order(Order.dockKey(dockApps), keys, docked);
@@ -2009,13 +2119,22 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         glassCardRect.set(r);
         glassTargetX = x;
         glassTargetY = y;
-        // Cinematic shelf: the highlight glows in the dock app's colour, plain white in the grid (and on the dock with
-        // cinematic_white_focus). app_glow: every tile. In a single row every tile is the dock's kind.
-        boolean coloured = (appGlow || cinematic && !cinematicWhiteFocus && (singleRow || position < COLUMNS)) && !festive;
-        int accent = coloured ? adapter.ambientColorAt(position) : 0;
-        if ((cinematic || appGlow) && !festive && accent != glassAccent) {
-            glassAccent = accent;
-            glass.setAccent(accent);
+        if (dynamicAccentMode) {
+            // One accent for the wave, this tile's rim, the dots and the arc: no legacy brand table in this path.
+            if (!reordering) {
+                glassAccent = dynamicAccent;
+                glass.setAccent(dynamicAccent);
+                refreshDynamicAccent(position);
+            }
+        } else {
+            // Cinematic shelf: the highlight glows in the dock app's colour, plain white in the grid (and on the dock
+            // with cinematic_white_focus). app_glow: every tile. In a single row every tile is the dock's kind.
+            boolean coloured = (appGlow || cinematic && !cinematicWhiteFocus && (singleRow || position < COLUMNS)) && !festive;
+            int accent = coloured ? adapter.ambientColorAt(position) : 0;
+            if ((cinematic || appGlow) && !festive && accent != glassAccent) {
+                glassAccent = accent;
+                glass.setAccent(accent);
+            }
         }
         if (!glassShown) {
             springX.cancel();
@@ -2025,7 +2144,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (animations && !reducedMotion) glass.animate().alpha(1f).setDuration(180).start();
             else glass.setAlpha(1f);
             glassShown = true;
-        } else if (!animations) {
+        } else if (!animations || dockSliding) {
             springX.cancel();
             springY.cancel();
             glass.setTranslationX(x);
@@ -2085,7 +2204,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private void showHero(int position, float dockTopInRoot) {
         String label = adapter.labelAt(position);
         String targetKey = ProSettingsHelper.heroTargetKey(adapter.packageAt(position), label);
-        int color = adapter.ambientColorAt(position);
+        int color = dynamicAccentMode ? dynamicAccent : adapter.ambientColorAt(position);
+        if (arcMode && arcCarousel != null) {
+            // First show snaps to the focused app; later D-pad moves animate along the arc.
+            boolean arcWasShown = arcCarousel.getVisibility() == View.VISIBLE;
+            arcCarousel.setFocusedPosition(position, arcWasShown);
+            arcCarousel.setShown(true);
+        }
+        if (logoPulse) heroLogoGlow.getBackground().mutate().setTint(color);
         float y = dockTopInRoot - 14 * density - 26 * density - hero.getHeight();
         float logoY = Math.max(88f * density, y + (hero.getHeight() - heroLogoHeightPx()) / 2f);
         boolean changed = heroTargetKey == null
@@ -2094,7 +2220,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         heroTargetKey = targetKey;
         if (cinematic && heroArtAlpha > 0f) showHeroArt(position);
 
-        if (!animations || reducedMotion) {
+        if (!animations || reducedMotion || dockSliding) {
             // Snap the shelf instead of sliding and fading it: each of those frames repaints the
             // full-screen panel, and this switch exists for the GPUs that cannot afford it.
             hero.animate().cancel();
@@ -2181,7 +2307,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private void showHeroLogo(int position, float y, boolean changed, String targetKey) {
         if (!heroLogoEnabled || heroLogo.getVisibility() != View.VISIBLE) return;
         heroLogo.animate().cancel();
-        if (!animations || reducedMotion) {
+        if (!animations || reducedMotion || dockSliding) {
             bindHeroLogo(position);
             heroLogo.setY(y);
             heroLogo.setTranslationX(0f);
@@ -2219,6 +2345,23 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (key != null && key.equals(heroLogoKey) && heroLogo.getDrawable() != null) return;
         heroLogoKey = key;
         heroLogo.setImageDrawable(adapter.heroLogoDrawableAt(position, getResources()));
+        if (logoPulse) startLogoPulse();
+    }
+
+    private void startLogoPulse() {
+        if (logoPulseAnimator != null && logoPulseAnimator.isRunning()) return;
+        logoPulseAnimator = ObjectAnimator.ofFloat(heroLogoGlow, "alpha", 0.35f, 0.9f, 0.35f);
+        logoPulseAnimator.setDuration(LogoPulse.durationMs());
+        logoPulseAnimator.setRepeatCount(ObjectAnimator.INFINITE);
+        logoPulseAnimator.start();
+    }
+
+    private void stopLogoPulse() {
+        if (logoPulseAnimator != null) {
+            logoPulseAnimator.cancel();
+            logoPulseAnimator = null;
+        }
+        if (heroLogoGlow != null) heroLogoGlow.setAlpha(0f);
     }
 
     // ---- cinematic shelf -------------------------------------------------------------------------
@@ -2316,6 +2459,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     /** One dot per dock app, the focused one drawn long and white. Hebrew docks start on the right, so do the dots. */
     private void updateHeroDots(int position) {
+        heroDotsActive = position;
         if (!heroDotsShown) return;
         int count = Math.min(adapter.dockFilled(), COLUMNS);
         heroDots.setVisibility(count > 1 ? View.VISIBLE : View.INVISIBLE);
@@ -2334,7 +2478,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         for (int i = 0; i < count; i++) {
             View dot = heroDots.getChildAt(rtlAppGrid ? count - 1 - i : i);
             boolean on = i == position;
-            ((GradientDrawable) dot.getBackground()).setColor(on ? 0xFFFFFFFF : 0x4DFFFFFF);
+            int activeColor = dynamicAccentMode ? dynamicAccent : 0xFFFFFFFF;
+            ((GradientDrawable) dot.getBackground()).setColor(on ? activeColor : 0x4DFFFFFF);
             ViewGroup.LayoutParams lp = dot.getLayoutParams();
             int w = (int) ((on ? 20 : 6) * density);
             if (lp.width != w) {
@@ -2426,7 +2571,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      * name above the dock does not show (every grid tile has its name underneath).
      */
     private void showGlowOnly(int position) {
-        int color = adapter.ambientColorAt(position);
+        if (arcMode && arcCarousel != null) arcCarousel.setShown(false);
+        int color = dynamicAccentMode ? dynamicAccent : adapter.ambientColorAt(position);
         stopAmbientAnimation();
         hero.animate().cancel();
         ambient.animate().cancel();
@@ -2461,6 +2607,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private void hideHero() {
+        if (arcMode && arcCarousel != null) arcCarousel.setShown(false);
         if (!heroShown) return;
         stopAmbientAnimation();
         hero.animate().cancel();
@@ -2484,11 +2631,96 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private void hideGlass() {
+        if (arcMode && arcCarousel != null) arcCarousel.setShown(false);
         if (!glassShown) return;
         glassShown = false;
         glass.animate().cancel();
         if (animations && !reducedMotion) glass.animate().alpha(0f).setDuration(160).start();
         else glass.setAlpha(0f);
+    }
+
+    // ---- dynamic accent (oled_dot_matrix / arc_carousel) ------------------------------------------
+
+    /**
+     * The focused app's colour from its real artwork. A cache hit changes the four synced surfaces at once; a
+     * miss keeps the current colour until the extractor answers, and an answer for an app that is no longer
+     * focused is dropped.
+     */
+    private void refreshDynamicAccent(int position) {
+        if (!dynamicAccentMode || reordering || adapter == null) return;
+        if (position < 0 || position >= adapter.appCount()) return;
+        String pkg = adapter.packageAt(position);
+        if (pkg == null || pkg.isEmpty()) return;
+        if (pkg.equals(dynamicAccentPackage)) return;
+        dynamicAccentPackage = pkg;
+        Integer cached = DynamicAppColorExtractor.cached(pkg);
+        if (cached != null) {
+            animateDynamicAccent(cached);
+            return;
+        }
+        dynamicAccentPendingPackage = pkg;
+        DynamicAppColorExtractor.request(this, pkg, (requested, color) -> {
+            if (isDestroyed() || !dynamicAccentMode || reordering) return;
+            if (!requested.equals(dynamicAccentPackage)) return;
+            dynamicAccentPendingPackage = null;
+            animateDynamicAccent(color);
+        });
+    }
+
+    /** ~500 ms cross-fade, so a D-pad move never snaps the wave, the dock rim, the dots and the arc apart. */
+    private void animateDynamicAccent(int color) {
+        int target = DynamicColors.softenTowardSilver(color) | 0xFF000000;
+        dynamicAccentTarget = target;
+        ValueAnimator old = dynamicAccentAnimator;
+        dynamicAccentAnimator = null;
+        if (old != null) old.cancel();
+        if (dynamicAccent == target) {
+            applyDynamicAccent(target);
+            return;
+        }
+        if (!animations || reducedMotion) {
+            dynamicAccent = target;
+            applyDynamicAccent(target);
+            return;
+        }
+        final ValueAnimator anim = ValueAnimator.ofObject(new ArgbEvaluator(), dynamicAccent, target);
+        anim.setDuration(500L);
+        anim.setInterpolator(new DecelerateInterpolator());
+        anim.addUpdateListener(a -> {
+            dynamicAccent = (Integer) a.getAnimatedValue();
+            applyDynamicAccent(dynamicAccent);
+        });
+        anim.addListener(new AnimatorListenerAdapter() {
+            @Override public void onAnimationEnd(Animator animation) {
+                if (dynamicAccentAnimator != animation) return;
+                dynamicAccentAnimator = null;
+                dynamicAccent = target;
+                applyDynamicAccent(target);
+            }
+        });
+        dynamicAccentAnimator = anim;
+        anim.start();
+    }
+
+    /** One colour for the wave, the focused dock tile's rim, the dock dots and the arc's apex glow. */
+    private void applyDynamicAccent(int color) {
+        if (oledMatrix != null) oledMatrix.setAccentColor(color);
+        if (arcCarousel != null) arcCarousel.setAccentColor(color);
+        if (!reordering && glass != null) {
+            glassAccent = color;
+            glass.setAccent(color);
+        }
+        if (heroDotsActive >= 0 && dynamicAccentMode && heroDots != null) updateHeroDots(heroDotsActive);
+    }
+
+    /** Leaving Home: settle the colour on its target so a later return does not replay a half-finished fade. */
+    private void finishDynamicAccent() {
+        ValueAnimator old = dynamicAccentAnimator;
+        dynamicAccentAnimator = null;
+        if (old != null) old.cancel();
+        if (!dynamicAccentMode) return;
+        dynamicAccent = dynamicAccentTarget;
+        applyDynamicAccent(dynamicAccent);
     }
 
     private void startWeather() {
@@ -2767,6 +2999,33 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     // ---- navigation ------------------------------------------------------------------------------
 
+    /**
+     * Rotates the oldest dock app to the end of the dock collection. The window then shows the next app on the
+     * right while the left one drops out, and focus stays on the edge it moved towards. It stops at the last app.
+     */
+    private void slideDock(boolean forward, int docked) {
+        if (docked <= COLUMNS) return;
+        dockSliding = true;
+        adapter.rotateDock(forward, docked);
+        if (arcMode) arcCarousel.onAdapterChanged();
+        dockSlides = DockWindow.clampSlides(dockSlides + (forward ? 1 : -1), docked, COLUMNS);
+        int slot = DockWindow.focusSlot(COLUMNS, forward);
+        focusTile(slot);
+        // One small tile fades and slides into the new slot. The shelf and the glow stay snapped, so a slide
+        // costs one card-sized animation instead of a full-screen fade on every key press.
+        RecyclerView.ViewHolder vh = grid.findViewHolderForAdapterPosition(slot);
+        if (vh != null) {
+            View card = vh.itemView.findViewById(R.id.card);
+            if (card != null && animations && !reducedMotion) {
+                card.animate().cancel();
+                card.setAlpha(0.55f);
+                card.setTranslationX((forward ? 10f : -10f) * density);
+                card.animate().alpha(1f).translationX(0f).setDuration(120).start();
+            }
+        }
+        grid.post(() -> dockSliding = false);
+    }
+
     @Override
     public boolean onTileVerticalKey(int position, int keyCode) {
         int count = adapter.appCount();
@@ -2791,6 +3050,19 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (forward && position == adapter.focusablePosition(count - 1) && adapter.isLibraryAt(count)) {
                 focusLibrary();
                 return true;
+            }
+            // A sliding dock: the edge press moves the window instead of leaving the dock row.
+            if (dockScroll && !singleRow && !rtlAppGrid && position < COLUMNS) {
+                int docked = adapter.dockedCount();
+                if (forward && position == COLUMNS - 1
+                        && DockWindow.canAdvance(dockSlides, docked, COLUMNS)) {
+                    slideDock(true, docked);
+                    return true;
+                }
+                if (!forward && position == 0 && DockWindow.canRetreat(dockSlides)) {
+                    slideDock(false, docked);
+                    return true;
+                }
             }
             // In the dock, the last app is the row's end: the empty slots after it take no focus.
             int rowCount = position < COLUMNS ? Math.min(count, adapter.dockFilled()) : count;

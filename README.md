@@ -19,6 +19,147 @@
   <a href="docs/PRESS.md"><img src="docs/card.jpg" alt="548 TV models · 149 brands · 36 languages · 609 KB launcher. Featured in TechCrunch, TechRadar, Tom's Guide, Mashable, Android Authority, XDA, FlatpanelsHD, It's FOSS, Phandroid, GIGAZINE, Xataka, WinFuture, Frandroid, Macitynet, Techaeris, TechPP and 605 more: 621 articles from 59 countries. Before: stock Google TV home with a sponsored ad. After: the Clean Your TV launcher. #1 trending repo of the week, Oct 19–25 2026, via trendshift.io." width="800"></a>
 </p>
 
+> **Unofficial fork: VN TV Upgrade.** This repository is a fork of
+> [Gathin23/cleanyourtv](https://github.com/Gathin23/cleanyourtv) by
+> [Loocj-dev-real](https://github.com/Loocj-dev-real). It keeps the upstream debloat tools and
+> adds Vietnamese-focused launcher features, documented in
+> [VN TV Upgrade fork](#vn-tv-upgrade-fork). Tested on **MyTV SmartBox 2ATV (Amlogic S805X,
+> 1 GB RAM), Android TV**. See the [fork theme](themes/vn-mytv-first/README.md) too. Not affiliated
+> with MyTV, Google or the upstream maintainers.
+
+## VN TV Upgrade fork
+
+This is the **VN TV Upgrade** fork of
+[CleanYourTV](https://github.com/Gathin23/cleanyourtv) by
+[Loocj-dev-real](https://github.com/Loocj-dev-real). It keeps the reference Java launcher, `minSdk`
+26 and the debloat/restore tools, and adds the features below.
+
+- **Tested device:** MyTV SmartBox 2ATV (Amlogic S805X, 1 GB RAM), Android TV.
+- **Launcher:** version 3.8 (`versionCode` 17), based on upstream commit `1c3254d6`.
+- **Source:** branch `custom/vn-tv-upgrade`, pinned build tag `vn-tv-upgrade-v3.8`.
+- **Theme:** [`themes/vn-mytv-first/`](themes/vn-mytv-first/README.md).
+
+### What this fork adds
+
+- **Timed PIN lock and app protection:** an optional daily lock window (`pin_lock_enabled`, off by
+  default), per-app and Settings locks, a 4-digit PIN change flow, and a lock overlay that stays on
+  top of other apps.
+- **Daily auto-launch:** an optional scheduled app launch (`auto_launch_enabled`, off by default)
+  with a countdown overlay; Back cancels it for the day. The default target is MyTV
+  (`vn.mytvnet.b2cott`).
+- **Single-app media cleanup, RAM Boost and sleep timer:** `single_app_mode` and `boost_pill` are on
+  by default; Boost frees background apps and cache, and the sleep timer sits in Quick Settings.
+- **Open-Meteo weather (opt-in):** `weather_enabled` is off in the launcher's `config.xml`; the
+  bundled [`themes/vn-mytv-first/config.json`](themes/vn-mytv-first/config.json) turns it on for
+  TP. Hồ Chí Minh. It adds a Home/Quick Settings badge, a forecast screen (`WeatherActivity`) and an
+  optional line on the clock screensaver. Network requests go only to Open-Meteo; there is no
+  analytics or telemetry.
+- **Remote shortcuts and Pro settings:** capture physical remote buttons in Launcher settings,
+  assign hotkeys, and use the expanded **Pro Controls & Protection** settings.
+- **UI and Vietnamese localization:** brand-coloured focus glow, 1.18x focus zoom, hero logo, a
+  Quick Settings header with clock and weather, and Vietnamese (`values-vi`) strings for the new
+  keys alongside English; the other 34 locale files fall back to English for the new keys.
+
+### Build from source
+
+Build from the pinned tag rather than installing a prebuilt APK. You need JDK 17 or newer and
+Android SDK platform 34 with build-tools 34.0.0.
+
+```bash
+git clone --branch vn-tv-upgrade-v3.8 --depth 1 https://github.com/Loocj-dev-real/cleanyourtv.git
+cd cleanyourtv/launcher
+./gradlew --no-daemon assembleRelease
+```
+
+The APK is written to `launcher/app/build/outputs/apk/release/app-release.apk`. To track the branch
+instead of the tag, clone `--branch custom/vn-tv-upgrade` and check the commit you built before
+installing. The same upstream build variables apply: `launcherApplicationId` (below) and
+`bootListing` (`BOOT_LISTING=1` in `launcher/build-and-install.sh`).
+
+### Install, applicationId and overwrite notes
+
+- **Current applicationId:** `com.gathin.tvhome` by default, from
+  `providers.gradleProperty('launcherApplicationId').getOrElse('com.gathin.tvhome')` in
+  [`launcher/app/build.gradle`](launcher/app/build.gradle). The Java classes stay in the
+  `com.gathin.tvhome` namespace even when the applicationId changes.
+- **Version:** `3.8`, `versionCode` `17`.
+- **Signing:** release builds use the local Android debug keystore (`signingConfigs.debug`), as
+  upstream does.
+- **Overwrite:** with the default `com.gathin.tvhome`, installing replaces an existing CleanYourTV
+  install (upstream or this fork) that has the same package name and signing certificate. A build
+  signed with another computer's debug keystore is rejected by Android as a signature mismatch;
+  remove the old package via the TV's app settings first or install under a different
+  applicationId. To install with the upstream Home guard, run
+  `TV_HOST=<tv ip> launcher/build-and-install.sh` from the repository root.
+- **Side-by-side:** build and install under a distinct applicationId so it can coexist with the
+  default one:
+
+  ```bash
+  cd launcher
+  ./gradlew --no-daemon assembleRelease -PlauncherApplicationId=com.gathin.tvhome.vn
+  ```
+
+  Or let the install script do it:
+  `LAUNCHER_APPLICATION_ID=com.gathin.tvhome.vn TV_HOST=<tv ip> launcher/build-and-install.sh`.
+  Android treats it as a separate app; choose which launcher is Home in the TV's settings. The
+  `ThemeProvider` authority follows the applicationId (`<applicationId>.theme`).
+
+### Manifest audit: permissions, services and components
+
+Compared with `upstream/main` at commit `2dddc260`, this fork adds three permissions, one activity
+and one receiver, and adds **no new services**. `RECEIVE_BOOT_COMPLETED` was already in upstream;
+only its comment now also mentions Pro schedule alarms and single-app cleanup. The fork predates
+upstream's optional `android:process="${launcherProcessName}"` attribute and does not set it.
+
+**Permissions** (every `<uses-permission>` in
+[`launcher/app/src/main/AndroidManifest.xml`](launcher/app/src/main/AndroidManifest.xml)):
+
+| Permission | Upstream | Why this fork requests it |
+|---|---|---|
+| `android.permission.ACCESS_NETWORK_STATE` | yes | Network status for the Wi-Fi/network pill. |
+| `android.permission.ACCESS_WIFI_STATE` | yes | Wi-Fi pill and network name. |
+| `android.permission.INTERNET` | **added** | Open-Meteo weather only (forecast, geocoding and air quality) while weather is enabled; off in the launcher default config. |
+| `android.permission.ACCESS_FINE_LOCATION` | yes | Reads the Wi-Fi network name on Android 10+; granted by the install script with `pm grant`, never requested at runtime. |
+| `android.permission.WRITE_SECURE_SETTINGS` | yes | Protected settings for upstream theme/service repair and guard helpers; granted by the install script with `pm grant`. |
+| `android.permission.RECEIVE_BOOT_COMPLETED` | yes | Boot listing and rescheduling Pro schedule alarms after boot. |
+| `android.permission.KILL_BACKGROUND_PROCESSES` | **added** | Single-app media cleanup and RAM Boost (`RamBoost`). |
+| `android.permission.SCHEDULE_EXACT_ALARM` | **added** | Exact alarms when permitted for the PIN lock window, daily auto-launch and active sleep timer; falls back to an inexact alarm if exact alarms are unavailable. |
+| `yandex.tv.permission.ACCESS_TV_SOURCE` | yes | Upstream YaOS Live TV source access; ignored on other TVs. |
+
+**Services** (all four declarations are unchanged from upstream; the fork extends their code, and
+adds no service):
+
+| Service | Type / protection | Upstream | Fork role |
+|---|---|---|---|
+| `.HomeKeyService` | Accessibility service, `exported="true"`, `directBootAware="true"`, `BIND_ACCESSIBILITY_SERVICE` | yes | Opt-in upstream helper; in this fork also hosts PIN lock and auto-launch overlays, schedule evaluation, hotkey merging and single-app cleanup. |
+| `.InputKeyService` | Accessibility service, `exported="false"`, `BIND_ACCESSIBILITY_SERVICE` | yes | Remote input/app key helper; shares the fork's physical remote key handling. |
+| `.ClockDream` | Dream service, `exported="true"`, `BIND_DREAM_SERVICE` | yes | Clock screensaver; optionally shows the cached weather line when weather is enabled. |
+| `.GuardRevival` | Notification listener service, `exported="true"`, `directBootAware="true"`, `BIND_NOTIFICATION_LISTENER_SERVICE` | yes | Keeps Home/helper alive after a force-stop; unchanged. |
+
+**Added component declarations** beyond the fork's upstream base:
+
+| Component | Declaration | Purpose |
+|---|---|---|
+| `.WeatherActivity` | Activity, `exported="false"`, `excludeFromRecents="true"`, landscape, `Theme.TvHome` | Optional 3–7 day Open-Meteo forecast and city/units picker. |
+| `.ProAlarmReceiver` | Receiver, `directBootAware="true"`, `exported="true"`; filters `BOOT_COMPLETED`, `LOCKED_BOOT_COMPLETED`, `TIME_CHANGED`, `TIMEZONE_CHANGED`, `com.gathin.tvhome.ACTION_SCHEDULE_TICK` | Re-arms and ticks Pro schedule alarms across boot, time/timezone changes and the next boundary. |
+
+The remaining manifest entries (the other activities, `.GuardConfig`, `.BootListing`, the
+`ThemeProvider` authority, `<queries>` and the `yandex.tv.permission.ACCESS_TV_SOURCE` permission)
+match the fork's upstream base; no new provider or permission beyond those listed above was added.
+
+### Theme and screenshot
+
+The fork's portable theme lives in [`themes/vn-mytv-first/`](themes/vn-mytv-first/README.md). With
+the fork launcher installed, push it with
+`TV_HOST=<tv ip> tools/theme.sh themes/vn-mytv-first`. It enables weather for TP. Hồ Chí Minh and
+sets the Vietnamese dock and layout; weather stays off at launcher level unless a theme or
+`config.xml` turns it on.
+
+**Screenshot to add:** a real TV screenshot of this theme belongs at
+`themes/vn-mytv-first/screenshot.jpg` (16:9 JPEG, at most 1920 px wide and 300 KB, as
+`tests/test_themes.py` requires). No screenshot is committed yet; add one taken on the real TV
+before using a screenshot link in a showcase PR.
+
 ## Start here
 
 | You have | Go to |

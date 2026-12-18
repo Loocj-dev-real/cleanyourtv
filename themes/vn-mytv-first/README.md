@@ -1,8 +1,8 @@
 # VN TV Upgrade theme: `vn-mytv-first`
 
 Theme for the [VN TV Upgrade fork](../../README.md#vn-tv-upgrade-fork), tested on
-**MyTV SmartBox 2ATV (Amlogic S805X, 1 GB RAM), Android TV** with the fork launcher 3.8
-(`versionCode` 17, default applicationId `com.gathin.tvhome`).
+**MyTV SmartBox 2ATV (Amlogic S805X, 1 GB RAM), Android TV** and on TCL G13 (Android TV 14) with
+the fork launcher 3.8 (`versionCode` 17, default applicationId `com.gathin.tvhome`).
 
 ## Build and install the fork launcher
 
@@ -38,11 +38,11 @@ TV_HOST=<tv ip> tools/theme.sh themes/vn-mytv-first
 
 `tools/theme.sh` writes `config.json` through the launcher's `ThemeProvider` and restarts Home.
 
-## Screenshot to add
+## Screenshot
 
-The required screenshot path is `themes/vn-mytv-first/screenshot.jpg`. It is not committed yet:
-add a real TV screenshot of this theme taken on the MyTV SmartBox 2ATV (16:9 JPEG, at most
-1920 px wide and 300 KB). Until it exists, `tests/test_themes.py` reports the missing screenshot.
+[`screenshot.jpg`](screenshot.jpg) is a 1280×720 JPEG captured from Home on a TCL G13
+(Android TV 14) with this theme pushed and the fork launcher 3.8 installed. The primary tested
+device for the fork is the MyTV SmartBox 2ATV (Amlogic S805X, 1 GB RAM), Android TV.
 
 ## What the theme sets
 
@@ -52,8 +52,8 @@ add a real TV screenshot of this theme taken on the MyTV SmartBox 2ATV (16:9 JPE
   sky intensity 15, horizon glow style, app glow, advanced effects, and focus overshoot off.
 - Inputs pill, library button and library/inputs pills enabled, icon-only buttons, Wi-Fi status
   colour and warnings.
-- Lunar date in UTC+7, stats enabled, idle clock after 5 minutes, Back opens clock, clock wallpaper
-  with dim 35.
+- Lunar date in UTC+7 with the date on its own line under the clock (`date_below_clock`), stats
+  enabled, idle clock after 5 minutes, Back opens clock, clock wallpaper with dim 35.
 - Settings key `83` (`settings_key_keycodes`), settings key/button panels, volume-pauses filter and
   `restore_key_services`.
 - **Optional weather:** this theme turns on `weather_enabled` for `TP. Hồ Chí Minh`

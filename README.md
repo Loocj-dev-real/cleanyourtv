@@ -34,7 +34,8 @@ This is the **VN TV Upgrade** fork of
 [Loocj-dev-real](https://github.com/Loocj-dev-real). It keeps the reference Java launcher, `minSdk`
 26 and the debloat/restore tools, and adds the features below.
 
-- **Tested device:** MyTV SmartBox 2ATV (Amlogic S805X, 1 GB RAM), Android TV.
+- **Tested device:** MyTV SmartBox 2ATV (Amlogic S805X, 1 GB RAM), Android TV; also verified
+  on TCL G13, Android TV 14.
 - **Launcher:** version 3.8 (`versionCode` 17), based on upstream commit `1c3254d6`.
 - **Source:** branch `custom/vn-tv-upgrade`, pinned build tag `vn-tv-upgrade-v3.8`.
 - **Theme:** [`themes/vn-mytv-first/`](themes/vn-mytv-first/README.md).
@@ -155,10 +156,10 @@ the fork launcher installed, push it with
 sets the Vietnamese dock and layout; weather stays off at launcher level unless a theme or
 `config.xml` turns it on.
 
-**Screenshot to add:** a real TV screenshot of this theme belongs at
-`themes/vn-mytv-first/screenshot.jpg` (16:9 JPEG, at most 1920 px wide and 300 KB, as
-`tests/test_themes.py` requires). No screenshot is committed yet; add one taken on the real TV
-before using a screenshot link in a showcase PR.
+**Screenshot:** [`themes/vn-mytv-first/screenshot.jpg`](themes/vn-mytv-first/screenshot.jpg) is a
+1280×720 JPEG captured from Home on a TCL G13 (Android TV 14) running the fork launcher 3.8 with
+this theme; it is below 300 KB as `tests/test_themes.py` requires. The fork's primary tested device
+is the MyTV SmartBox 2ATV.
 
 ## Start here
 

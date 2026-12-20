@@ -129,13 +129,118 @@ final class DynamicColors {
     }
 
     /**
-     * Anti-washout clamp: saturation 0.62..0.94, lightness 0.42..0.56, then step lightness down
+     * Extract an OLED-safe gradient pair from opaque artwork pixels using the same bucketed
+     * Palette-equivalent as {@link #pickAccentFromPixels}: vibrant &rarr; light-vibrant &rarr;
+     * dominant for the primary, then the most populous distinct swatch at least 30 degrees away for
+     * the secondary. A monochrome logo (no distinct hue) shifts the primary hue by +48 degrees.
+     * Neutral-only or transparent artwork returns {@code fallback} unchanged.
+     */
+    static AppGradientPair extractPairFromPixels(int[] argbPixels, int length,
+                                                  AppGradientPair fallback) {
+        AppGradientPair fb = fallback != null ? fallback : fallbackPair();
+        if (argbPixels == null || length <= 0) return fb;
+        int n = Math.min(length, argbPixels.length);
+        int[] count = new int[BINS];
+        int[] sumR = new int[BINS];
+        int[] sumG = new int[BINS];
+        int[] sumB = new int[BINS];
+        int opaque = 0;
+        for (int i = 0; i < n; i++) {
+            int p = argbPixels[i];
+            if (((p >>> 24) & 0xFF) < 128) continue;
+            int r = (p >> 16) & 0xFF, g = (p >> 8) & 0xFF, b = p & 0xFF;
+            int bin = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4);
+            count[bin]++;
+            sumR[bin] += r;
+            sumG[bin] += g;
+            sumB[bin] += b;
+            opaque++;
+        }
+        if (opaque == 0) return fb;
+
+        int[] pop = new int[BINS];
+        int[] rgb = new int[BINS];
+        float[] sat = new float[BINS];
+        float[] light = new float[BINS];
+        float[] hueDeg = new float[BINS];
+        float[] hsl = new float[3];
+        int m = 0, maxPop = 0;
+        for (int bin = 0; bin < BINS; bin++) {
+            int c = count[bin];
+            if (c == 0) continue;
+            int color = (((sumR[bin] / c) & 0xFF) << 16)
+                    | (((sumG[bin] / c) & 0xFF) << 8)
+                    | ((sumB[bin] / c) & 0xFF);
+            rgbToHsl(color, hsl);
+            // The prompt's swatch filter: drop pure white/grey/black and near-extremes.
+            if (hsl[1] < 0.22f || hsl[2] < 0.16f || hsl[2] > 0.84f) continue;
+            rgb[m] = color;
+            pop[m] = c;
+            sat[m] = hsl[1];
+            light[m] = hsl[2];
+            hueDeg[m] = hsl[0] * 360f;
+            if (c > maxPop) maxPop = c;
+            m++;
+        }
+        if (m == 0) return fb;
+
+        int primaryIdx = -1;
+        Target[] pairTargets = {VIBRANT, LIGHT_VIBRANT, DOMINANT};
+        for (Target target : pairTargets) {
+            int idx = bestForTarget(target, m, pop, maxPop, sat, light);
+            if (idx >= 0) {
+                primaryIdx = idx;
+                break;
+            }
+        }
+        if (primaryIdx < 0) return fb;
+
+        int primary = normalizeForOled(rgb[primaryIdx]);
+        float[] pHsl = new float[3];
+        rgbToHsl(primary, pHsl);
+        float pHue = pHsl[0] * 360f;
+
+        int secondaryIdx = -1;
+        for (int i = 0; i < m; i++) {
+            if (i == primaryIdx) continue;
+            float d = Math.abs(hueDeg[i] - pHue);
+            if (d > 180f) d = 360f - d;
+            if (d >= 30f) {
+                secondaryIdx = i;
+                break;
+            }
+        }
+        int secondary;
+        if (secondaryIdx >= 0) {
+            secondary = normalizeForOled(rgb[secondaryIdx]);
+        } else {
+            secondary = normalizeForOled(shiftHue(primary, 48f));
+        }
+        return new AppGradientPair(primary, secondary);
+    }
+
+    /** Rotate a colour's hue by {@code deltaDegrees}, keeping its saturation and lightness. */
+    static int shiftHue(int color, float deltaDegrees) {
+        float[] hsl = new float[3];
+        rgbToHsl(color, hsl);
+        float h = (((hsl[0] * 360f + deltaDegrees) % 360f) + 360f) % 360f / 360f;
+        return 0xFF000000 | hslToRgb(h, hsl[1], hsl[2]);
+    }
+
+    /** A calm coral pair used before the first real artwork is read. */
+    static AppGradientPair fallbackPair() {
+        return new AppGradientPair(normalizeForOled(FALLBACK),
+                normalizeForOled(shiftHue(FALLBACK, 48f)));
+    }
+
+    /**
+     * Anti-washout clamp: saturation 0.64..0.94, lightness 0.42..0.56, then step lightness down
      * 0.04 towards 0.32 while relative luminance stays above 0.36 (at most 6 steps).
      */
     static int normalizeForOled(int color) {
         float[] hsl = new float[3];
         rgbToHsl(color, hsl);
-        hsl[1] = clamp(hsl[1], 0.62f, 0.94f);
+        hsl[1] = clamp(hsl[1], 0.64f, 0.94f);
         hsl[2] = clamp(hsl[2], 0.42f, 0.56f);
         int out = hslToRgb(hsl[0], hsl[1], hsl[2]);
         int guard = 0;

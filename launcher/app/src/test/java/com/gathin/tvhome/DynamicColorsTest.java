@@ -64,6 +64,13 @@ public class DynamicColorsTest {
         assertTrue(DynamicColors.relativeLuminance(red) <= 0.36);
     }
 
+    @Test public void normalizeUsesThePromptSaturationFloorOfSixtyFour() {
+        int muted = DynamicColors.normalizeForOled(0xFF8899AA);
+        float[] hsl = new float[3];
+        DynamicColors.rgbToHsl(muted, hsl);
+        assertEquals(0.64f, hsl[1], 0.02f);
+    }
+
     @Test public void softenTowardSilverKeepsHueButCalmsSaturationAndBrightens() {
         int[] samples = {0xFFFFF000, 0xFFFF0000, 0xFF1E90FF, 0xFFE84A5F};
         for (int sample : samples) {

@@ -305,4 +305,26 @@
     <string name="pro_hotkey_capture_title">Press remote button</string>
     <string name="pro_hotkey_capture_message">Press the button on your TV remote that you want to bind.\n\nPress Back to cancel.</string>
     <string name="pro_hotkey_capture_unsupported">Reserved navigation/volume key — try another button</string>
+
+    <!-- Organic OLED standby and system screensaver. -->
+    <string name="dream_oled_name">OLED dots</string>
+    <string name="standby_timeout_title">Standby timeout</string>
+    <string name="standby_timeout_off">Off</string>
+    <string name="standby_timeout_30s">30 seconds</string>
+    <string name="standby_timeout_60s">1 minute</string>
+    <string name="standby_timeout_2m">2 minutes</string>
+    <string name="standby_timeout_5m">5 minutes</string>
+    <string name="standby_dream_title">Choose as system screensaver</string>
+    <string name="standby_dream_fallback">Your TV hides the screensaver setting. Use this ADB command instead:\nadb shell settings put secure screensaver_components %1$s/.OledDotMatrixDreamService</string>
+
+    <!-- Two-pane Launcher settings: category rail and compact row summaries. -->
+    <string name="animations_label">Animations</string>
+    <string name="settings_category_ui">Look &amp; background</string>
+    <string name="settings_category_safety">Lock &amp; schedules</string>
+    <string name="settings_category_utils">Tools &amp; performance</string>
+    <string name="settings_category_system">System</string>
+    <string name="hotkeys_not_assigned">Not assigned</string>
+    <string name="hotkeys_assigned_count">%1$d keys assigned ›</string>
+    <string name="switch_on">On</string>
+    <string name="switch_off">Off</string>
 </resources>

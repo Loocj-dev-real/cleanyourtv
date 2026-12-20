@@ -153,4 +153,26 @@
     <string name="clock_format_system">מערכת</string>
     <string name="clock_format_12">12 שעות</string>
     <string name="clock_format_24">24 שעות</string>
+
+    <!-- Organic OLED standby and system screensaver. -->
+    <string name="dream_oled_name">נקודות OLED</string>
+    <string name="standby_timeout_title">זמן המתנה</string>
+    <string name="standby_timeout_off">כבוי</string>
+    <string name="standby_timeout_30s">30 שניות</string>
+    <string name="standby_timeout_60s">דקה</string>
+    <string name="standby_timeout_2m">2 דקות</string>
+    <string name="standby_timeout_5m">5 דקות</string>
+    <string name="standby_dream_title">בחר כמסך שמירה של המערכת</string>
+    <string name="standby_dream_fallback">ה-TV מסתיר את ההגדרה. צריך פקודת ADB:\nadb shell settings put secure screensaver_components %1$s/.OledDotMatrixDreamService</string>
+
+    <!-- הגדרות בשני עמודות: סרגל קטגוריות וסיכומי שורות קצרים. -->
+    <string name="animations_label">אנימציות</string>
+    <string name="settings_category_ui">מראה ורקע</string>
+    <string name="settings_category_safety">נעילה ותזמון</string>
+    <string name="settings_category_utils">כלים וביצועים</string>
+    <string name="settings_category_system">מערכת</string>
+    <string name="hotkeys_not_assigned">לא הוקצה</string>
+    <string name="hotkeys_assigned_count">%1$d מקשים הוקצו ›</string>
+    <string name="switch_on">פעיל</string>
+    <string name="switch_off">כבוי</string>
 </resources>

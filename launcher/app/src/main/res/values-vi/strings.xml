@@ -271,4 +271,26 @@
     <string name="pro_hotkey_capture_title">Bấm nút trên remote</string>
     <string name="pro_hotkey_capture_message">Hãy bấm nút bất kỳ trên remote TV bạn muốn gán.\n\n(Bấm Back để hủy)</string>
     <string name="pro_hotkey_capture_unsupported">Phím điều hướng/âm lượng hệ thống, hãy bấm phím chức năng khác</string>
+
+    <!-- Organic OLED standby and system screensaver. -->
+    <string name="dream_oled_name">Chấm OLED</string>
+    <string name="standby_timeout_title">Thời gian vào chế độ chờ</string>
+    <string name="standby_timeout_off">Tắt</string>
+    <string name="standby_timeout_30s">30 giây</string>
+    <string name="standby_timeout_60s">1 phút</string>
+    <string name="standby_timeout_2m">2 phút</string>
+    <string name="standby_timeout_5m">5 phút</string>
+    <string name="standby_dream_title">Chọn làm Bảo vệ màn hình hệ thống</string>
+    <string name="standby_dream_fallback">TV của bạn ẩn mục này. Dùng lệnh ADB thay thế:\nadb shell settings put secure screensaver_components %1$s/.OledDotMatrixDreamService</string>
+
+    <!-- Cài đặt 2 cột: thanh danh mục và tóm tắt hàng gọn. -->
+    <string name="animations_label">Hiệu ứng</string>
+    <string name="settings_category_ui">Giao diện &amp; Nền</string>
+    <string name="settings_category_safety">Bảo vệ &amp; Hẹn giờ</string>
+    <string name="settings_category_utils">Tiện ích &amp; Hiệu năng</string>
+    <string name="settings_category_system">Hệ thống</string>
+    <string name="hotkeys_not_assigned">Chưa gán</string>
+    <string name="hotkeys_assigned_count">%1$d phím đã gán ›</string>
+    <string name="switch_on">Bật</string>
+    <string name="switch_off">Tắt</string>
 </resources>

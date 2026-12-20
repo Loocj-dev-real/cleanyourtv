@@ -56,6 +56,8 @@ public class ArcCarouselView extends View {
     private long focusAnimMs = FOCUS_ANIM_MS;
 
     private int accentColor = DynamicColors.FALLBACK;
+    /** The focused app's extracted pair; only its primary drives the apex glow and crisp rim. */
+    private AppGradientPair gradientPair = OledGradientPresets.fallback();
     private final Map<String, Bitmap> artCache = new HashMap<>();
     private final int[] slotIndex = new int[MAX_SLOTS];
     private final String[] slotKey = new String[MAX_SLOTS];
@@ -100,6 +102,16 @@ public class ArcCarouselView extends View {
         if (rgb == accentColor) return;
         accentColor = rgb;
         if (getVisibility() == VISIBLE) invalidate();
+    }
+
+    /** Sync from the one focus-colour source: the primary feeds the apex glow and rim. */
+    void setGradientPair(AppGradientPair pair) {
+        gradientPair = pair;
+        setAccentColor(pair.primary);
+    }
+
+    AppGradientPair getGradientPair() {
+        return gradientPair;
     }
 
     void setShown(boolean shown) {

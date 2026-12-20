@@ -15,6 +15,7 @@ import android.provider.Settings;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -37,6 +38,7 @@ public final class LauncherSettingsActivity extends Activity {
     static final String EXTRA_PIN_VERIFIED = "com.gathin.tvhome.extra.PIN_VERIFIED";
 
     private static final int[] DOCK_OPACITIES = {100, 70, 50, 30};
+    private static final int[] STANDBY_TIMEOUTS = {0, 30, 60, 120, 300};
     private static final String[] CLOCK_FORMATS = {"system", "12", "24"};
     private static final int[][] PIN_WINDOW_PRESETS = {
             {16 * 60, 17 * 60},
@@ -51,11 +53,20 @@ public final class LauncherSettingsActivity extends Activity {
     private final TextView[] rowChoices = new TextView[4];
     private final TextView[] dockChoices = new TextView[DOCK_OPACITIES.length];
     private final TextView[] clockChoices = new TextView[CLOCK_FORMATS.length];
+    private final TextView[] standbyChoices = new TextView[STANDBY_TIMEOUTS.length];
     private TextView wallpaperChoice;
+    private TextView standbyTimeoutCaption;
+    private TextView standbyDreamCaption;
     private TextView animationsChoice;
     private TextView advancedChoice;
     private TextView followThemeChoice;
     private TextView openOnStartChoice;
+
+    private View[] categoryButtons;
+    private View[] categoryContents;
+    private TextView activeCategoryTitle;
+    private View settingsScroll;
+    private int activeCategory;
 
     private View pinLockToggleRow;
     private View pinLockWindowRow;
@@ -77,6 +88,7 @@ public final class LauncherSettingsActivity extends Activity {
     private int columns;
     private int rowsBelowDock;
     private int dockOpacity;
+    private int standbyTimeoutSeconds;
     private String clockFormat;
     private boolean animations;
     private boolean advancedEffects;
@@ -101,6 +113,7 @@ public final class LauncherSettingsActivity extends Activity {
         columns = config.columns;
         rowsBelowDock = config.rowsBelowDock;
         dockOpacity = config.dockOpacity;
+        standbyTimeoutSeconds = config.homeStandbyTimeoutSeconds;
         clockFormat = config.clockFormat;
         animations = config.animations;
         advancedEffects = config.animations && config.advancedEffects;
@@ -153,6 +166,20 @@ public final class LauncherSettingsActivity extends Activity {
                 refresh();
             });
         }
+        int[] standbyIds = {R.id.standbyOff, R.id.standby30s, R.id.standby60s, R.id.standby2m, R.id.standby5m};
+        for (int i = 0; i < STANDBY_TIMEOUTS.length; i++) {
+            final int value = STANDBY_TIMEOUTS[i];
+            standbyChoices[i] = findViewById(standbyIds[i]);
+            standbyChoices[i].setOnClickListener(v -> {
+                if (standbyTimeoutSeconds == value) return;
+                standbyTimeoutSeconds = value;
+                choices.edit().putInt(Config.STANDBY_TIMEOUT_KEY, value).apply();
+                changed();
+                refresh();
+            });
+        }
+        standbyTimeoutCaption = findViewById(R.id.standbyTimeoutCaption);
+        standbyDreamCaption = findViewById(R.id.standbyDreamCaption);
         // Mirror text alignment without globally opting the launcher into RTL. Numeric rows
         // still need explicit ordering in Android's no-supportsRtl compatibility mode.
         if (getResources().getBoolean(R.bool.rtl_menu_bar))
@@ -194,13 +221,15 @@ public final class LauncherSettingsActivity extends Activity {
         }
 
         bindProRows();
+        setupTwoPaneNavigation();
 
         followThemeChoice = findViewById(R.id.followThemeChoice);
         followThemeChoice.setOnClickListener(v -> {
             if (!hasOnTvChoices()) return;
             choices.edit().remove("columns").remove(Config.ROWS_BELOW_DOCK_KEY).remove("animations")
                     .remove("advanced_effects").remove(Config.WALLPAPER_CHOICE_KEY)
-                    .remove(Config.DOCK_OPACITY_KEY).remove(Config.CLOCK_FORMAT_KEY).remove(OpenOnStart.KEY).commit();
+                    .remove(Config.DOCK_OPACITY_KEY).remove(Config.CLOCK_FORMAT_KEY)
+                    .remove(Config.STANDBY_TIMEOUT_KEY).remove(OpenOnStart.KEY).commit();
             Config current = Config.load(this);
             config = current;
             columns = current.columns;
@@ -217,8 +246,10 @@ public final class LauncherSettingsActivity extends Activity {
         findViewById(R.id.tvSettingsChoice).setOnClickListener(v ->
                 open(SystemSettings.intent(this, Settings.ACTION_SETTINGS)));
         refresh();
+        // On the two-pane screen the rail is the entry point; the first row of the Look category is
+        // one Right press away. Reordering, when enabled, still starts focused as before.
         if (config.launcherSettingsButton) reorderChoice.requestFocus();
-        else columnChoices[Math.max(0, Math.min(columns - 4, 3))].requestFocus();
+        else categoryButtons[0].requestFocus();
 
         if (requiresSettingsPin() && !pinVerifiedForSession) {
             verifyCurrentPin(R.string.pin_lock_settings_subtitle, () -> pinVerifiedForSession = true, this::finish);
@@ -307,6 +338,145 @@ public final class LauncherSettingsActivity extends Activity {
     private void setProRowSummary(View row, CharSequence summary) {
         if (row == null) return;
         ((TextView) row.findViewById(R.id.proRowSummary)).setText(summary);
+    }
+
+    /** Turn a boolean row into a short pill switch instead of a faint grey word. */
+    private void setSwitchRow(View row, boolean on) {
+        if (row == null) return;
+        TextView summary = row.findViewById(R.id.proRowSummary);
+        summary.setText(getString(on ? R.string.switch_on : R.string.switch_off));
+        summary.setBackgroundResource(on ? R.drawable.settings_switch_on : R.drawable.settings_switch_off);
+    }
+
+    private static void revealChild(View child, View parent, boolean show) {
+        if (child == null) return;
+        if (!show && child.hasFocus() && parent != null) parent.requestFocus();
+        child.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    // -- Two-pane navigation ------------------------------------------------------------------
+
+    private void setupTwoPaneNavigation() {
+        int[] buttonIds = {R.id.categoryUi, R.id.categorySafety,
+                R.id.categoryUtils, R.id.categorySystem};
+        int[] contentIds = {R.id.categoryUiContent, R.id.categorySafetyContent,
+                R.id.categoryUtilsContent, R.id.categorySystemContent};
+        categoryButtons = new View[buttonIds.length];
+        categoryContents = new View[contentIds.length];
+        for (int i = 0; i < buttonIds.length; i++) {
+            categoryButtons[i] = findViewById(buttonIds[i]);
+            categoryContents[i] = findViewById(contentIds[i]);
+            final int index = i;
+            categoryButtons[i].setOnClickListener(v -> selectCategory(index, false));
+            applyFocusScale(categoryButtons[i]);
+            applyFocusScaleToTree(categoryContents[i]);
+        }
+        settingsScroll = findViewById(R.id.settingsScroll);
+        activeCategoryTitle = findViewById(R.id.activeCategoryTitle);
+        selectCategory(0, false);
+    }
+
+    /** Show one category's rows and wire Right/Left between the rail and the first visible row. */
+    private void selectCategory(int index, boolean moveFocus) {
+        activeCategory = index;
+        int[] titles = {R.string.settings_category_ui, R.string.settings_category_safety,
+                R.string.settings_category_utils, R.string.settings_category_system};
+        for (int i = 0; i < categoryButtons.length; i++) {
+            categoryButtons[i].setSelected(i == index);
+            setCategoryDot(categoryButtons[i], i == index);
+            categoryContents[i].setVisibility(i == index ? View.VISIBLE : View.GONE);
+        }
+        activeCategoryTitle.setText(titles[index]);
+
+        int firstRow = firstVisibleFocusableId(categoryContents[index]);
+        for (View button : categoryButtons) button.setNextFocusRightId(firstRow);
+        // System is the last rail item, so Right lands directly on TV system settings: three Downs
+        // plus one Right from the opening focus - four presses instead of a long scroll.
+        if (index == 3) categoryButtons[3].setNextFocusRightId(R.id.tvSettingsChoice);
+        for (View content : categoryContents) setNextFocusLeftOnTree(content, categoryButtons[index].getId());
+        if (settingsScroll != null) settingsScroll.scrollTo(0, 0);
+        if (moveFocus) categoryButtons[index].requestFocus();
+    }
+
+    private static int firstVisibleFocusableId(View group) {
+        if (group == null) return View.NO_ID;
+        if (group.getVisibility() == View.VISIBLE && group.isFocusable()) return group.getId();
+        if (group instanceof ViewGroup) {
+            ViewGroup parent = (ViewGroup) group;
+            for (int i = 0; i < parent.getChildCount(); i++) {
+                int id = firstVisibleFocusableId(parent.getChildAt(i));
+                if (id != View.NO_ID) return id;
+            }
+        }
+        return View.NO_ID;
+    }
+
+    private static void setNextFocusLeftOnTree(View view, int leftId) {
+        if (view == null) return;
+        if (view.isFocusable()) view.setNextFocusLeftId(leftId);
+        if (view instanceof ViewGroup) {
+            ViewGroup parent = (ViewGroup) view;
+            for (int i = 0; i < parent.getChildCount(); i++) {
+                setNextFocusLeftOnTree(parent.getChildAt(i), leftId);
+            }
+        }
+    }
+
+    /** A small accent dot marks the selected category; the background rim marks the remote's focus. */
+    private void setCategoryDot(View button, boolean selected) {
+        if (!(button instanceof TextView)) return;
+        TextView text = (TextView) button;
+        android.graphics.drawable.Drawable start = text.getCompoundDrawables()[0];
+        android.graphics.drawable.Drawable end = selected
+                ? getResources().getDrawable(R.drawable.category_dot, getTheme()) : null;
+        text.setCompoundDrawablesWithIntrinsicBounds(start, null, end, null);
+    }
+
+    /** A 1.02x lift in 140 ms makes the remote's position readable from three metres. */
+    private void applyFocusScale(View view) {
+        view.setOnFocusChangeListener((v, focused) -> v.animate()
+                .scaleX(focused ? 1.02f : 1f)
+                .scaleY(focused ? 1.02f : 1f)
+                .setDuration(140L).start());
+    }
+
+    private void applyFocusScaleToTree(View view) {
+        if (view == null) return;
+        if (view.isFocusable()) applyFocusScale(view);
+        if (view instanceof ViewGroup) {
+            ViewGroup parent = (ViewGroup) view;
+            for (int i = 0; i < parent.getChildCount(); i++) applyFocusScaleToTree(parent.getChildAt(i));
+        }
+    }
+
+    private boolean isInRightPane(View view) {
+        for (View content : categoryContents) {
+            if (view == content || isDescendant(view, content)) return true;
+        }
+        return false;
+    }
+
+    private static boolean isDescendant(View child, View parent) {
+        View current = child;
+        while (current != null) {
+            if (current == parent) return true;
+            current = current.getParent() instanceof View ? (View) current.getParent() : null;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        // Back from any row in the right pane goes to the rail instead of leaving Settings.
+        if (categoryButtons != null && event.getAction() == KeyEvent.ACTION_DOWN
+                && event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
+            View focused = getCurrentFocus();
+            if (focused != null && isInRightPane(focused)) {
+                categoryButtons[activeCategory].requestFocus();
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     private boolean requiresSettingsPin() {
@@ -935,17 +1105,25 @@ public final class LauncherSettingsActivity extends Activity {
         for (int i = 0; i < clockChoices.length; i++) {
             clockChoices[i].setSelected(CLOCK_FORMATS[i].equals(clockFormat));
         }
-        animationsChoice.setText(getString(R.string.animations_state,
-                getString(animations ? R.string.on : R.string.off)));
-        advancedChoice.setText(getString(R.string.advanced_effects_state,
-                getString(advancedEffects ? R.string.on : R.string.off)));
+        for (int i = 0; i < standbyChoices.length; i++) {
+            standbyChoices[i].setSelected(standbyTimeoutSeconds == STANDBY_TIMEOUTS[i]);
+        }
+        if (standbyDreamCaption != null) {
+            standbyDreamCaption.setOnClickListener(v -> openDreamSettings());
+        }
+        // Standard left-label/right-value rows: the label is in the layout, only the value changes.
+        animationsChoice.setText(getString(animations ? R.string.switch_on : R.string.switch_off));
+        animationsChoice.setBackgroundResource(
+                animations ? R.drawable.settings_switch_on : R.drawable.settings_switch_off);
+        advancedChoice.setText(getString(advancedEffects ? R.string.switch_on : R.string.switch_off));
+        advancedChoice.setBackgroundResource(
+                advancedEffects ? R.drawable.settings_switch_on : R.drawable.settings_switch_off);
         advancedChoice.setEnabled(animations);
         advancedChoice.setAlpha(animations ? 1f : 0.5f);
         String wallpaperCurrent = choices.getString(Config.WALLPAPER_CHOICE_KEY, null);
-        wallpaperChoice.setText(getString(R.string.wallpaper_state,
-                "none".equals(wallpaperCurrent) ? getString(R.string.wallpaper_none)
-                        : wallpaperCurrent != null ? wallpaperCurrent
-                        : getString(R.string.wallpaper_theme_default)));
+        wallpaperChoice.setText("none".equals(wallpaperCurrent) ? getString(R.string.wallpaper_none)
+                : wallpaperCurrent != null ? wallpaperCurrent
+                : getString(R.string.wallpaper_theme_default));
         openOnStartChoice.setText(getString(R.string.open_on_start_state, openOnStartLabel()));
         followThemeChoice.setSelected(!hasOnTvChoices());
         refreshProRows();
@@ -954,28 +1132,32 @@ public final class LauncherSettingsActivity extends Activity {
     private void refreshProRows() {
         if (pinLockToggleRow == null) return;
         boolean pinEnabled = ProPrefs.isPinLockEnabled(this, config);
+        Set<String> locked = ProPrefs.lockedApps(this);
+        boolean anyLocked = locked != null && !locked.isEmpty();
         String windowText = ProSettingsHelper.formatTimeWindow(
                 ProPrefs.pinLockStartMin(this, config), ProPrefs.pinLockEndMin(this, config));
-        setProRowSummary(pinLockToggleRow, pinEnabled
-                ? getString(R.string.pro_state_with_detail, getString(R.string.on), windowText)
-                : getString(R.string.off));
+        setSwitchRow(pinLockToggleRow, pinEnabled);
         setProRowSummary(pinLockWindowRow, windowText);
         setProRowSummary(pinChangeRow, "••••");
-        setProRowSummary(lockedAppsRow, summarizeLockedApps(ProPrefs.lockedApps(this)));
+        setProRowSummary(lockedAppsRow, summarizeLockedApps(locked));
 
         boolean autoEnabled = ProPrefs.isAutoLaunchEnabled(this, config);
         String autoTimeText = ProSettingsHelper.formatTimeOfDay(ProPrefs.autoLaunchTimeMin(this, config));
         String autoPkg = ProPrefs.autoLaunchPackage(this, config);
-        setProRowSummary(autoLaunchToggleRow, autoEnabled
-                ? getString(R.string.pro_state_with_detail, getString(R.string.on), autoTimeText)
-                : getString(R.string.off));
+        setSwitchRow(autoLaunchToggleRow, autoEnabled);
         setProRowSummary(autoLaunchTimeRow, autoTimeText);
         setProRowSummary(autoLaunchAppRow, resolveAppLabel(autoPkg));
 
-        setProRowSummary(singleAppModeRow,
-                getString(ProPrefs.isSingleAppEnabled(this, config) ? R.string.on : R.string.off));
-        setProRowSummary(boostPillRow,
-                getString(ProPrefs.isBoostPillEnabled(this, config) ? R.string.on : R.string.off));
+        setSwitchRow(singleAppModeRow, ProPrefs.isSingleAppEnabled(this, config));
+        setSwitchRow(boostPillRow, ProPrefs.isBoostPillEnabled(this, config));
+
+        // Progressive disclosure: a child hides only while its parent is off, and keeps the saved
+        // values. If a child held the focus, move it back to the parent before hiding it.
+        revealChild(pinLockWindowRow, pinLockToggleRow, pinEnabled);
+        revealChild(pinChangeRow, pinEnabled ? pinLockToggleRow : lockedAppsRow,
+                pinEnabled || anyLocked);
+        revealChild(autoLaunchTimeRow, autoLaunchToggleRow, autoEnabled);
+        revealChild(autoLaunchAppRow, autoLaunchToggleRow, autoEnabled);
         long freeMb = MemInfo.availableMb();
         setProRowSummary(boostNowRow, freeMb >= 0
                 ? getString(R.string.quick_boost_subtitle, freeMb)
@@ -998,24 +1180,18 @@ public final class LauncherSettingsActivity extends Activity {
         return getResources().getQuantityString(R.plurals.library_app_count, locked.size(), locked.size());
     }
 
+    /** The row only hints at the count; the picker still holds the full per-key list. */
     private String summarizeHotkeys() {
         Map<String, String> userHotkeys = ProPrefs.hotkeyMap(this);
         List<String> keys = ProSettingsHelper.collectEditableHotkeyKeys(userHotkeys, config.appKeys);
-        StringBuilder sb = new StringBuilder();
-        int shown = 0;
-        int totalActive = 0;
+        int assigned = 0;
         for (String key : keys) {
-            String target = ProSettingsHelper.resolveHotkeyTarget(key, userHotkeys, config.appKeys);
-            if (target.isEmpty()) continue;
-            totalActive++;
-            if (shown >= 3) continue;
-            if (sb.length() > 0) sb.append(" · ");
-            sb.append(getString(R.string.pro_hotkey_row_format,
-                    hotkeyShortName(key), hotkeyTargetLabel(target)));
-            shown++;
+            if (!ProSettingsHelper.resolveHotkeyTarget(key, userHotkeys, config.appKeys).isEmpty()) {
+                assigned++;
+            }
         }
-        if (totalActive > shown) sb.append(" (+").append(totalActive - shown).append(')');
-        return sb.length() > 0 ? sb.toString() : getString(R.string.pro_hotkey_default);
+        return assigned == 0 ? getString(R.string.hotkeys_not_assigned)
+                : getString(R.string.hotkeys_assigned_count, assigned);
     }
 
     private String hotkeyFullName(String key) {
@@ -1064,7 +1240,21 @@ public final class LauncherSettingsActivity extends Activity {
         return choices.contains("columns") || choices.contains(Config.ROWS_BELOW_DOCK_KEY)
                 || choices.contains("animations") || choices.contains("advanced_effects")
                 || choices.contains(Config.WALLPAPER_CHOICE_KEY) || choices.contains(Config.DOCK_OPACITY_KEY)
-                || choices.contains(Config.CLOCK_FORMAT_KEY) || choices.contains(OpenOnStart.KEY);
+                || choices.contains(Config.CLOCK_FORMAT_KEY) || choices.contains(OpenOnStart.KEY)
+                || choices.contains(Config.STANDBY_TIMEOUT_KEY);
+    }
+
+    /** The organic OLED standby screensaver; fall back to one adb command on ROMs without the row. */
+    private void openDreamSettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_DREAM_SETTINGS));
+        } catch (ActivityNotFoundException | SecurityException e) {
+            new AlertDialog.Builder(this)
+                    .setTitle(getString(R.string.standby_dream_title))
+                    .setMessage(getString(R.string.standby_dream_fallback, getPackageName()))
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+        }
     }
 
     private void open(Intent intent) {

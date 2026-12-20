@@ -45,6 +45,7 @@ final class Config {
     static final String WALLPAPER_CHOICE_KEY = "wallpaper_choice";
     static final String DOCK_OPACITY_KEY = "dock_opacity";
     static final String CLOCK_FORMAT_KEY = "clock_format";
+    static final String STANDBY_TIMEOUT_KEY = "standby_timeout_seconds";
     /**
      * Counts the changes made in Launcher settings. Home remembers the count it was built with and rebuilds on
      * resume when it differs, however the settings were left (see MainActivity#onResume).
@@ -239,6 +240,8 @@ final class Config {
     final boolean fadeRows;
     /** Minutes Home may sit untouched before the clock screensaver (config.xml, home_idle_clock_minutes); 0 is off. */
     final int homeIdleClockMinutes;
+    /** Seconds Home may sit untouched before the organic dot standby (config.xml, home_standby_timeout_seconds); 0 is off. */
+    final int homeStandbyTimeoutSeconds;
     /** The dock band as light frosted glass like the pills (config.xml, dock_glass); false keeps the solid band. */
     final boolean dockGlass;
     /** The dock band's padding equals the gap between its tiles (config.xml, dock_even_padding); false keeps the fixed padding. */
@@ -336,7 +339,8 @@ final class Config {
                    boolean pinLockEnabled, String pinLockCode, int pinLockStartMin, int pinLockEndMin,
                    boolean autoLaunchEnabled, int autoLaunchTimeMin, String autoLaunchPackage,
                    boolean singleAppMode, boolean boostPill, boolean heroLogo,
-                    boolean dockScroll, boolean heroLogoPulse, boolean oledDotMatrix, boolean arcCarousel) {
+                    boolean dockScroll, boolean heroLogoPulse, boolean oledDotMatrix, boolean arcCarousel,
+                    int homeStandbyTimeoutSeconds) {
         this.handleViewInputs = handleViewInputs;
         this.tileMenu = tileMenu;
         this.inputKeycodes = inputKeycodes;
@@ -424,6 +428,7 @@ final class Config {
         this.appGlow = appGlow;
         this.fadeRows = fadeRows;
         this.homeIdleClockMinutes = homeIdleClockMinutes;
+        this.homeStandbyTimeoutSeconds = homeStandbyTimeoutSeconds;
         this.dockGlass = dockGlass;
         this.dockEvenPadding = dockEvenPadding;
         this.dockBand = dockBand;
@@ -637,6 +642,7 @@ final class Config {
         boolean heroLogoPulse = res.getBoolean(R.bool.hero_logo_pulse);
         boolean oledDotMatrix = res.getBoolean(R.bool.oled_dot_matrix);
         boolean arcCarousel = res.getBoolean(R.bool.arc_carousel);
+        int homeStandbyTimeoutSeconds = res.getInteger(R.integer.home_standby_timeout_seconds);
         boolean applied = false;
 
         File dir = dir(ctx);
@@ -688,6 +694,8 @@ final class Config {
             iconOnlyInputs = bool(json, "icon_only_inputs", iconOnlyInputs);
             iconOnlyVpn = bool(json, "icon_only_vpn", iconOnlyVpn);
             backOpensClock = bool(json, "back_opens_clock", backOpensClock);
+            homeStandbyTimeoutSeconds = integer(json, "home_standby_timeout_seconds",
+                    homeStandbyTimeoutSeconds, 0, 300);
             glowSnap = bool(json, "glow_snap", glowSnap);
             settingsKeyClearTask = bool(json, "settings_key_clear_task", settingsKeyClearTask);
             libraryButton = bool(json, "library_button", libraryButton);
@@ -799,6 +807,8 @@ final class Config {
         int dockOpacity = json == null ? 100 : integer(json, "dock_opacity", 100, 30, 100);
         dockOpacity = chosenDockOpacity(choices.getInt(DOCK_OPACITY_KEY, -1), dockOpacity);
         clockFormat = choices.getString(CLOCK_FORMAT_KEY, clockFormat);
+        homeStandbyTimeoutSeconds = Math.max(0, Math.min(300,
+                choices.getInt(STANDBY_TIMEOUT_KEY, homeStandbyTimeoutSeconds)));
         String wallpaperOrder = json == null ? WallpaperRotation.ORDER_SHUFFLE
                 : string(json, "wallpaper_order", WallpaperRotation.ORDER_SHUFFLE);
         // An unknown order must not silently change how an existing collection rotates.
@@ -842,7 +852,7 @@ final class Config {
                 settingsKeyClearTask, settingsButtonPanel, weatherEnabled, weatherCity, weatherLat, weatherLon,
                 pinLockEnabled, pinLockCode, clampMinute(pinLockStartMin), clampMinute(pinLockEndMin),
                 autoLaunchEnabled, clampMinute(autoLaunchTimeMin), autoLaunchPackage, singleAppMode, boostPill, heroLogo,
-                dockScroll, heroLogoPulse, oledDotMatrix, arcCarousel);
+                dockScroll, heroLogoPulse, oledDotMatrix, arcCarousel, homeStandbyTimeoutSeconds);
         ProPrefs.syncFromConfig(ctx, cfg);
         return cfg;
     }
@@ -893,7 +903,7 @@ final class Config {
             if (!"absent".equals(token)) {
                 editor.remove("columns").remove("animations")
                         .remove("advanced_effects").remove(ROWS_BELOW_DOCK_KEY).remove(WALLPAPER_CHOICE_KEY)
-                        .remove(DOCK_OPACITY_KEY).remove(CLOCK_FORMAT_KEY);
+                        .remove(DOCK_OPACITY_KEY).remove(CLOCK_FORMAT_KEY).remove(STANDBY_TIMEOUT_KEY);
                 for (String proKey : ProPrefs.THEME_RESET_PREF_KEYS) editor.remove(proKey);
             }
             editor.putString(THEME_SIGNATURE_KEY, signature).commit();
@@ -901,7 +911,7 @@ final class Config {
             SharedPreferences.Editor editor = choices.edit()
                     .remove("columns").remove("animations").remove("advanced_effects")
                     .remove(ROWS_BELOW_DOCK_KEY).remove(WALLPAPER_CHOICE_KEY).remove(DOCK_OPACITY_KEY)
-                    .remove(CLOCK_FORMAT_KEY);
+                    .remove(CLOCK_FORMAT_KEY).remove(STANDBY_TIMEOUT_KEY);
             for (String proKey : ProPrefs.THEME_RESET_PREF_KEYS) editor.remove(proKey);
             editor.putString(THEME_SIGNATURE_KEY, signature).commit();
         }

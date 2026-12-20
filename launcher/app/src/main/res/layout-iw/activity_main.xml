@@ -7,12 +7,18 @@
     android:background="#FF000000">
 
     <!-- Pure-code OLED dot-matrix backdrop (oled_dot_matrix), behind every other layer. -->
-    <com.gathin.tvhome.OledDotMatrixView
+    <com.gathin.tvhome.OledOrganicGradientDotView
         android:id="@+id/oledMatrix"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:visibility="gone"
         android:importantForAccessibility="no" />
+
+    <!-- Home content fades out during the standby; the dot view and the standby overlay stay. -->
+    <FrameLayout
+        android:id="@+id/homeContent"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
 
     <!-- Time-of-day backdrop, drawn once a minute (config.xml sky_intensity; 0 keeps it hidden).
          Keep in step with layout/activity_main.xml: every view there must exist here too. -->
@@ -422,6 +428,12 @@
                     android:text="@string/settings"
                     android:drawableStart="@drawable/ic_settings"
                     android:nextFocusDown="@+id/grid" />
+                <TextView
+                    android:id="@+id/btnStandby"
+                    style="@style/TopButtonIcon"
+                    android:contentDescription="@string/standby"
+                    android:drawableStart="@drawable/ic_standby"
+                    android:nextFocusDown="@+id/grid" />
 
                 <TextView
                     android:id="@+id/btnLibraryTop"
@@ -519,4 +531,34 @@
         android:layout_height="10dp"
         android:alpha="0"
         android:importantForAccessibility="no" />
+    </FrameLayout>
+
+    <!-- Standby overlay: large drifting clock (Home standby mode). -->
+    <FrameLayout
+        android:id="@+id/standbyOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone"
+        android:alpha="0"
+        android:importantForAccessibility="no">
+        <LinearLayout
+            android:id="@+id/standbyClockBlock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center">
+            <TextView
+                android:id="@+id/standbyClock"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="72sp"
+                android:textColor="#FFEAF0F4" />
+            <TextView
+                android:id="@+id/standbyDate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="20sp"
+                android:textColor="#AADCE1EB" />
+        </LinearLayout>
+    </FrameLayout>
 </FrameLayout>

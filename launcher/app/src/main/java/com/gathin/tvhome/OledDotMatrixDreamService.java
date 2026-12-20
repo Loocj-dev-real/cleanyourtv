@@ -1,0 +1,108 @@
+package com.gathin.tvhome;
+
+import android.os.Handler;
+import android.os.Looper;
+import android.service.dreams.DreamService;
+import android.view.Gravity;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.Random;
+
+/**
+ * System screensaver: the same {@link OledOrganicGradientDotView} and {@link OledGradientPresets}
+ * as Home standby, so no second renderer or background view is built. The clock drifts every minute
+ * to avoid burn-in and the calm palette rotates every 25 seconds.
+ */
+public final class OledDotMatrixDreamService extends DreamService {
+    private OledOrganicGradientDotView dotView;
+    private LinearLayout clockContainer;
+    private TextView clockText;
+    private TextView dateText;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final SimpleDateFormat timeFmt = new SimpleDateFormat("HH:mm", Locale.getDefault());
+    private final SimpleDateFormat dateFmt = new SimpleDateFormat("EEEE, dd/MM", Locale.getDefault());
+    private final Random random = new Random();
+    private int paletteIdx;
+
+    private final Runnable tickClock = new Runnable() {
+        @Override
+        public void run() {
+            Date now = new Date();
+            clockText.setText(timeFmt.format(now));
+            dateText.setText(dateFmt.format(now));
+            clockContainer.animate()
+                    .translationX(StandbySpec.shift(random.nextInt(), StandbySpec.SHIFT_X_MAX + 10))
+                    .translationY(StandbySpec.shift(random.nextInt(), StandbySpec.SHIFT_Y_MAX + 10))
+                    .setDuration(1200L).start();
+            handler.postDelayed(this, StandbySpec.CLOCK_SHIFT_MS);
+        }
+    };
+    private final Runnable cycleGradient = new Runnable() {
+        @Override
+        public void run() {
+            paletteIdx = (paletteIdx + 1) % OledGradientPresets.size();
+            dotView.animateToGradient(OledGradientPresets.get(paletteIdx), 3500L);
+            handler.postDelayed(this, StandbySpec.PALETTE_ROTATE_MS);
+        }
+    };
+
+    @Override
+    public void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        setInteractive(false);
+        setFullscreen(true);
+
+        FrameLayout root = new FrameLayout(this);
+        dotView = new OledOrganicGradientDotView(this, null);
+        dotView.setStandbyVisualMode(true);
+        dotView.setGradientPair(OledGradientPresets.get(0));
+        clockText = new TextView(this);
+        clockText.setTextColor(0xE6F5F7FA);
+        clockText.setTextSize(72f);
+        clockText.setGravity(Gravity.CENTER);
+        dateText = new TextView(this);
+        dateText.setTextColor(0xAADCE1EB);
+        dateText.setTextSize(20f);
+        dateText.setGravity(Gravity.CENTER);
+        clockContainer = new LinearLayout(this);
+        clockContainer.setOrientation(LinearLayout.VERTICAL);
+        clockContainer.setGravity(Gravity.CENTER);
+        clockContainer.addView(clockText);
+        clockContainer.addView(dateText);
+
+        root.addView(dotView, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        root.addView(clockContainer, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
+        setContentView(root);
+    }
+
+    @Override
+    public void onDreamingStarted() {
+        super.onDreamingStarted();
+        dotView.resumeAnimation();
+        handler.post(tickClock);
+        handler.postDelayed(cycleGradient, StandbySpec.PALETTE_ROTATE_MS);
+    }
+
+    @Override
+    public void onDreamingStopped() {
+        handler.removeCallbacksAndMessages(null);
+        if (dotView != null) {
+            dotView.pauseAnimation();
+            dotView.cancelGradientAnimation();
+        }
+        super.onDreamingStopped();
+    }
+
+    @Override
+    public void onDetachedFromWindow() {
+        handler.removeCallbacksAndMessages(null);
+        super.onDetachedFromWindow();
+    }
+}

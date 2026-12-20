@@ -81,7 +81,18 @@ that app into the chosen place and ends the mode. Arrows move focus as usual, an
 opened while the mode is on. Back goes one step back - from choosing the app to choosing the place, then out
 of the mode - and leaving the mode is where the new order is saved, so Back twice is a way out without a swap.
 
-The launcher's own page has these rows, top to bottom:
+The launcher's own page is a two-pane screen. A narrow rail on the left holds **Look & background**,
+**Lock & schedules**, **Tools & performance** and **System**; the right pane shows only the chosen
+category and scrolls on its own. Right from a category lands on its first row, Left (or Back while in
+the right pane) returns to that category, and Back on the rail leaves Settings - so TV system settings
+is four D-pad presses away instead of a long scroll. A selected category has a tinted card with a small
+accent dot; the remote's focus is a brighter rim and a slight lift. PIN, change-PIN and daily
+auto-launch sub-rows appear only while their parent switch is on, and keep their saved values when it
+is switched back on.
+
+The launcher's own page has these rows, by category:
+
+**Look & background** (the default category):
 
 - **Reorder apps**, only with `launcher_settings_button`, the same as the menu's.
 - **Apps per row** 4, 5, 6 or 7; **Rows below dock** 0 to 3, how many rows of tiles stay visible under the
@@ -89,6 +100,11 @@ The launcher's own page has these rows, top to bottom:
   its own row (`dock_row`, on by default).
 - **Clock**: **System** follows the TV's 12- or 24-hour setting; **12-hour** or **24-hour** sets the launcher's
   clocks (Home and the clock screensaver) to that, whatever the TV uses (`clock_format` in a theme).
+- **Standby timeout**: **Off**, 30 seconds, 1 minute, 2 minutes or 5 minutes - the seconds Home may sit
+  untouched before its standby overlay (the default is 60 seconds; `home_standby_timeout_seconds`).
+- **Choose as system screensaver**: opens the system's screensaver settings; on TVs that hide it, the
+  alert names the `adb shell settings put secure
+  screensaver_components <package>/.OledDotMatrixDreamService` command instead.
 - **Wallpaper**: one picture from the theme's collection (or its `wallpaper.jpg`), **None**, or **Theme
   default**. A pick holds that picture and stops the rotation until you choose Theme default, press
   Follow theme, or push the theme again.
@@ -96,8 +112,21 @@ The launcher's own page has these rows, top to bottom:
   transitions; they may use more memory) once animations are on.
 - **Open on start**, only with `open_on_start_choice`: Off, or an app that opens instead of Home the first
   time Home comes up after the TV starts. Once per boot, so Home and Back still reach the launcher.
-- **Pro Controls &amp; Protection**: the fork's optional PIN-lock window, daily auto-launch, single-app memory
-  cleanup, boost pill, weather city and physical remote hotkeys. Pushing a theme sets these per TV.
+
+**Lock & schedules:**
+
+- **Screen lock by schedule (PIN)**, its **lock window** (shown while the lock is on), **Change 4-digit PIN**
+  (shown while the lock or per-app locking is on), **Lock individual apps**, and **Daily auto-launch** with
+  its **auto-launch time** and **auto-launch app** (both shown while auto-launch is on). Pushing a theme
+  sets these per TV.
+
+**Tools & performance:**
+
+- **Single-app media mode**, **RAM-boost button on home**, **Boost now**, weather **Town / city**, and
+  **Remote hotkeys** (shown as a short "N keys assigned" hint, with the full list in its picker).
+
+**System:**
+
 - **Follow theme (reset on-TV choices)**, which clears every choice above. Pushing or resetting a theme
   clears them too.
 - **Choose default home** opens Android's home picker, and **TV system settings** the TV's own settings

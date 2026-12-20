@@ -1,7 +1,5 @@
 package com.gathin.tvhome;
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
 import android.animation.ArgbEvaluator;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
@@ -171,15 +169,21 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private ImageView heroArt;
     private ImageView heroLogo;
     private boolean heroLogoEnabled = true;
-    private OledDotMatrixView oledMatrix;
+    private OledOrganicGradientDotView oledMatrix;
     private ArcCarouselView arcCarousel;
+    private View homeContent;
+    private View standbyOverlay;
+    private TextView standbyClock;
+    private TextView standbyDate;
+    private HomeStandbyController standby;
     private boolean oledMode;
     private boolean arcMode;
     private boolean dynamicAccentMode;
-    /** One synced accent colour for the wave, focus rim, indicator dots and arc glow. */
-    private int dynamicAccent = DynamicColors.softenTowardSilver(DynamicColors.FALLBACK);
-    private int dynamicAccentTarget = DynamicColors.softenTowardSilver(DynamicColors.FALLBACK);
-    private ValueAnimator dynamicAccentAnimator;
+    /** The focused app's extracted pair: primary drives every focus surface, both feed the dot field. */
+    private AppGradientPair dynamicPair = OledGradientPresets.fallback();
+    /** The single synced focus colour: dot gradient, focus rim, indicator dots and arc glow. */
+    private int dynamicAccent = DynamicColors.normalizeForOled(OledGradientPresets.fallback().primary);
+    private int dynamicAccentTarget = dynamicAccent;
     private String dynamicAccentPackage;
     private String dynamicAccentPendingPackage;
     private int heroDotsActive = -1;
@@ -483,7 +487,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     || Intent.ACTION_PACKAGE_REPLACED.equals(action)
                     || Intent.ACTION_PACKAGE_REMOVED.equals(action)
                     || Intent.ACTION_PACKAGE_CHANGED.equals(action))) {
-                DynamicAppColorExtractor.invalidate(changedPkg);
+                DynamicAppGradientExtractor.invalidate(changedPkg);
                 if (changedPkg.equals(dynamicAccentPendingPackage)) dynamicAccentPendingPackage = null;
                 // An updated APK can bring new artwork: forget the colour shown for it so the next focus re-reads it.
                 if (changedPkg.equals(dynamicAccentPackage)) dynamicAccentPackage = null;
@@ -612,11 +616,29 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (oledMode) sky.setVisibility(View.GONE);
         oledMatrix = findViewById(R.id.oledMatrix);
         if (oledMode) {
+            // One source of focus colour: the dot view's interpolated primary feeds the dock rim,
+            // indicator dots and arc glow through a single listener.
+            oledMatrix.setOnGradientUpdated((primary, secondary) -> {
+                dynamicAccent = primary | 0xFF000000;
+                dynamicAccentTarget = dynamicAccent;
+                applyDynamicAccent(dynamicAccent);
+            });
             oledMatrix.setVisibility(View.VISIBLE);
-            oledMatrix.setAccentColor(dynamicAccent);
+            oledMatrix.setGradientPair(dynamicPair);
         } else {
             oledMatrix.setVisibility(View.GONE);
         }
+        // Standby reuses the same Home views: homeContent fades out, the overlay shows the
+        // drifting large clock, and the dot view switches to standby mode.
+        homeContent = findViewById(R.id.homeContent);
+        standbyOverlay = findViewById(R.id.standbyOverlay);
+        standbyClock = findViewById(R.id.standbyClock);
+        standbyDate = findViewById(R.id.standbyDate);
+        standby = new HomeStandbyController(oledMatrix, homeContent, standbyOverlay,
+                standbyClock, standbyDate, () -> dynamicPair);
+        standby.setIdleTimeoutSeconds(cfg.homeStandbyTimeoutSeconds);
+        View btnStandby = findViewById(R.id.btnStandby);
+        btnStandby.setOnClickListener(v -> standby.trigger());
         arcCarousel = findViewById(R.id.arcCarousel);
         arcCarousel.setVisibility(View.GONE);
         glass = findViewById(R.id.glass);
@@ -854,7 +876,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (arcMode) {
             arcCarousel.bindAdapter(adapter);
             arcCarousel.setAnimateDuration(reducedMotion ? 1L : 300L);
-            arcCarousel.setAccentColor(dynamicAccent);
+            arcCarousel.setGradientPair(dynamicPair);
             arcCarousel.setShown(false);
         }
 
@@ -1282,6 +1304,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             recreate();
             return;
         }
+        if (standby != null) standby.onResume();
         // Something changed in Launcher settings: rebuild with it, however the settings were left. Only Back
         // delivered their RESULT_OK; Home (the remote's button) clears them off this task and the result comes
         // back cancelled, so a new wallpaper or layout waited for the next process start.
@@ -1498,6 +1521,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private void restartIdleClock() {
         root.removeCallbacks(showIdleClock);
         if (resumed && idleClockMs > 0) root.postDelayed(showIdleClock, idleClockMs);
+        if (standby != null) standby.resetIdleTimer();
     }
 
     @Override
@@ -1509,6 +1533,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (oledMode) oledMatrix.setActive(false);
         if (arcMode) arcCarousel.pauseAnimation();
         finishDynamicAccent();
+        if (standby != null) standby.onPause();
         // No UP reaches a paused Home, so a vendor-key hold it saw go down would still open its app later.
         // Only Home's own share is dropped: a key service that saw the same DOWN keeps its hold.
         RemoteKeys.release(this);
@@ -1566,7 +1591,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // RUNNING_LOW and CRITICAL also arrive while Home is visible when an accessibility service keeps the
         // process in the foreground; never blank the screen the owner is looking at.
         if (!MemoryTrimPolicy.shouldRelease(level, started)) return;
-        DynamicAppColorExtractor.trimCache();
+        DynamicAppGradientExtractor.trimCache();
         if (arcMode) arcCarousel.trimMemory();
         adapter.clear();
         // Detach the adapter too: with Home stopped no layout pass runs, so the tile views (and the bitmaps
@@ -1611,10 +1636,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (dynamicAccentAnimator != null) {
-            dynamicAccentAnimator.cancel();
-            dynamicAccentAnimator = null;
-        }
+        if (oledMatrix != null) oledMatrix.cancelGradientAnimation();
+        if (standby != null) standby.onDestroy();
         ViewTreeObserver tree = getWindow().getDecorView().getViewTreeObserver();
         if (tree.isAlive()) tree.removeOnGlobalFocusChangeListener(glassFocusListener);
         RemoteKeys.release(this);
@@ -1674,6 +1697,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      */
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        // Standby: consume keys while active, wake Home on the first one, and hold Back to enter.
+        if (standby != null && standby.onKey(event, resumed && inFront)) return true;
         // A real key, not onUserInteraction: that also runs when the firmware starts Live TV over Home at power-on.
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
             HomeKeyService.keyOnHome();
@@ -2653,58 +2678,36 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (pkg == null || pkg.isEmpty()) return;
         if (pkg.equals(dynamicAccentPackage)) return;
         dynamicAccentPackage = pkg;
-        Integer cached = DynamicAppColorExtractor.cached(pkg);
+        AppGradientPair cached = DynamicAppGradientExtractor.cached(pkg);
         if (cached != null) {
-            animateDynamicAccent(cached);
+            animateDynamicGradient(cached);
             return;
         }
         dynamicAccentPendingPackage = pkg;
-        DynamicAppColorExtractor.request(this, pkg, (requested, color) -> {
+        DynamicAppGradientExtractor.request(this, pkg, (requested, pair) -> {
             if (isDestroyed() || !dynamicAccentMode || reordering) return;
             if (!requested.equals(dynamicAccentPackage)) return;
             dynamicAccentPendingPackage = null;
-            animateDynamicAccent(color);
+            animateDynamicGradient(pair);
         });
     }
 
-    /** ~500 ms cross-fade, so a D-pad move never snaps the wave, the dock rim, the dots and the arc apart. */
-    private void animateDynamicAccent(int color) {
-        int target = DynamicColors.softenTowardSilver(color) | 0xFF000000;
-        dynamicAccentTarget = target;
-        ValueAnimator old = dynamicAccentAnimator;
-        dynamicAccentAnimator = null;
-        if (old != null) old.cancel();
-        if (dynamicAccent == target) {
-            applyDynamicAccent(target);
-            return;
-        }
-        if (!animations || reducedMotion) {
-            dynamicAccent = target;
-            applyDynamicAccent(target);
-            return;
-        }
-        final ValueAnimator anim = ValueAnimator.ofObject(new ArgbEvaluator(), dynamicAccent, target);
-        anim.setDuration(500L);
-        anim.setInterpolator(new DecelerateInterpolator());
-        anim.addUpdateListener(a -> {
-            dynamicAccent = (Integer) a.getAnimatedValue();
+    /** ~500 ms cross-fade of the whole focus gradient, so no surface snaps apart on a D-pad move. */
+    private void animateDynamicGradient(AppGradientPair pair) {
+        if (dynamicPair.equals(pair)) return;
+        dynamicPair = pair;
+        dynamicAccentTarget = DynamicColors.normalizeForOled(pair.primary) | 0xFF000000;
+        long duration = (animations && !reducedMotion) ? 500L : 1L;
+        if (oledMatrix != null) {
+            oledMatrix.animateToGradient(pair, duration);
+        } else {
+            dynamicAccent = dynamicAccentTarget;
             applyDynamicAccent(dynamicAccent);
-        });
-        anim.addListener(new AnimatorListenerAdapter() {
-            @Override public void onAnimationEnd(Animator animation) {
-                if (dynamicAccentAnimator != animation) return;
-                dynamicAccentAnimator = null;
-                dynamicAccent = target;
-                applyDynamicAccent(target);
-            }
-        });
-        dynamicAccentAnimator = anim;
-        anim.start();
+        }
     }
 
-    /** One colour for the wave, the focused dock tile's rim, the dock dots and the arc's apex glow. */
+    /** One focus colour for the dock rim, the glass, the indicator dots and the arc's apex glow. */
     private void applyDynamicAccent(int color) {
-        if (oledMatrix != null) oledMatrix.setAccentColor(color);
         if (arcCarousel != null) arcCarousel.setAccentColor(color);
         if (!reordering && glass != null) {
             glassAccent = color;
@@ -2715,11 +2718,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     /** Leaving Home: settle the colour on its target so a later return does not replay a half-finished fade. */
     private void finishDynamicAccent() {
-        ValueAnimator old = dynamicAccentAnimator;
-        dynamicAccentAnimator = null;
-        if (old != null) old.cancel();
         if (!dynamicAccentMode) return;
         dynamicAccent = dynamicAccentTarget;
+        if (oledMatrix != null) oledMatrix.setGradientPair(dynamicPair);
         applyDynamicAccent(dynamicAccent);
     }
 

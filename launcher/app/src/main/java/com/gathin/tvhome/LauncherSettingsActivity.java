@@ -54,10 +54,13 @@ public final class LauncherSettingsActivity extends Activity {
     private final TextView[] dockChoices = new TextView[DOCK_OPACITIES.length];
     private final TextView[] clockChoices = new TextView[CLOCK_FORMATS.length];
     private final TextView[] standbyChoices = new TextView[STANDBY_TIMEOUTS.length];
+    private View wallpaperRow;
     private TextView wallpaperChoice;
     private TextView standbyTimeoutCaption;
     private TextView standbyDreamCaption;
+    private View animationsRow;
     private TextView animationsChoice;
+    private View advancedRow;
     private TextView advancedChoice;
     private TextView followThemeChoice;
     private TextView openOnStartChoice;
@@ -180,6 +183,9 @@ public final class LauncherSettingsActivity extends Activity {
         }
         standbyTimeoutCaption = findViewById(R.id.standbyTimeoutCaption);
         standbyDreamCaption = findViewById(R.id.standbyDreamCaption);
+        if (standbyDreamCaption != null) {
+            standbyDreamCaption.setOnClickListener(v -> openDreamSettings());
+        }
         // Mirror text alignment without globally opting the launcher into RTL. Numeric rows
         // still need explicit ordering in Android's no-supportsRtl compatibility mode.
         if (getResources().getBoolean(R.bool.rtl_menu_bar))
@@ -190,10 +196,12 @@ public final class LauncherSettingsActivity extends Activity {
             reverseRow(dockChoices);
             reverseRow(clockChoices);
         }
+        wallpaperRow = findViewById(R.id.wallpaperRow);
         wallpaperChoice = findViewById(R.id.wallpaperChoice);
-        wallpaperChoice.setOnClickListener(v -> showWallpaperPicker());
+        wallpaperRow.setOnClickListener(v -> showWallpaperPicker());
+        animationsRow = findViewById(R.id.animationsRow);
         animationsChoice = findViewById(R.id.animationsChoice);
-        animationsChoice.setOnClickListener(v -> {
+        animationsRow.setOnClickListener(v -> {
             animations = !animations;
             if (!animations) advancedEffects = false;
             choices.edit().putBoolean("animations", animations)
@@ -201,8 +209,10 @@ public final class LauncherSettingsActivity extends Activity {
             changed();
             refresh();
         });
+        advancedRow = findViewById(R.id.advancedRow);
         advancedChoice = findViewById(R.id.advancedChoice);
-        advancedChoice.setOnClickListener(v -> {
+        advancedRow.setOnClickListener(v -> {
+            if (!animations) return;
             if (advancedEffects) {
                 setAdvanced(false);
             } else {
@@ -235,6 +245,7 @@ public final class LauncherSettingsActivity extends Activity {
             columns = current.columns;
             rowsBelowDock = current.rowsBelowDock;
             dockOpacity = current.dockOpacity;
+            standbyTimeoutSeconds = current.homeStandbyTimeoutSeconds;
             clockFormat = current.clockFormat;
             animations = current.animations;
             advancedEffects = current.animations && current.advancedEffects;
@@ -337,13 +348,24 @@ public final class LauncherSettingsActivity extends Activity {
 
     private void setProRowSummary(View row, CharSequence summary) {
         if (row == null) return;
-        ((TextView) row.findViewById(R.id.proRowSummary)).setText(summary);
+        TextView view = row.findViewById(R.id.proRowSummary);
+        view.setBackground(null);
+        view.setPadding(0, 0, 0, 0);
+        view.setMinWidth(0);
+        view.setGravity(Gravity.END);
+        view.setTextColor(0xFFACB8C1);
+        view.setTextSize(15f);
+        view.setText(summary);
     }
 
     /** Turn a boolean row into a short pill switch instead of a faint grey word. */
     private void setSwitchRow(View row, boolean on) {
         if (row == null) return;
         TextView summary = row.findViewById(R.id.proRowSummary);
+        summary.setMinWidth(Math.round(64f * getResources().getDisplayMetrics().density));
+        summary.setGravity(Gravity.CENTER);
+        summary.setTextColor(Color.WHITE);
+        summary.setTextSize(14f);
         summary.setText(getString(on ? R.string.switch_on : R.string.switch_off));
         summary.setBackgroundResource(on ? R.drawable.settings_switch_on : R.drawable.settings_switch_off);
     }
@@ -368,7 +390,10 @@ public final class LauncherSettingsActivity extends Activity {
             categoryContents[i] = findViewById(contentIds[i]);
             final int index = i;
             categoryButtons[i].setOnClickListener(v -> selectCategory(index, false));
-            applyFocusScale(categoryButtons[i]);
+            categoryButtons[i].setOnFocusChangeListener((v, focused) -> {
+                animateFocusScale(v, focused);
+                if (focused && activeCategory != index) selectCategory(index, false);
+            });
             applyFocusScaleToTree(categoryContents[i]);
         }
         settingsScroll = findViewById(R.id.settingsScroll);
@@ -411,9 +436,27 @@ public final class LauncherSettingsActivity extends Activity {
         return View.NO_ID;
     }
 
-    private static void setNextFocusLeftOnTree(View view, int leftId) {
+    static void setNextFocusLeftOnTree(View view, int leftId) {
         if (view == null) return;
-        if (view.isFocusable()) view.setNextFocusLeftId(leftId);
+        if (view.isFocusable()) {
+            view.setNextFocusLeftId(leftId);
+            return;
+        }
+        if (view instanceof LinearLayout
+                && ((LinearLayout) view).getOrientation() == LinearLayout.HORIZONTAL) {
+            LinearLayout row = (LinearLayout) view;
+            boolean assignedFirst = false;
+            for (int i = 0; i < row.getChildCount(); i++) {
+                View child = row.getChildAt(i);
+                if (child.isFocusable()) {
+                    child.setNextFocusLeftId(assignedFirst ? View.NO_ID : leftId);
+                    assignedFirst = true;
+                } else if (child instanceof ViewGroup) {
+                    setNextFocusLeftOnTree(child, leftId);
+                }
+            }
+            return;
+        }
         if (view instanceof ViewGroup) {
             ViewGroup parent = (ViewGroup) view;
             for (int i = 0; i < parent.getChildCount(); i++) {
@@ -432,12 +475,16 @@ public final class LauncherSettingsActivity extends Activity {
         text.setCompoundDrawablesWithIntrinsicBounds(start, null, end, null);
     }
 
-    /** A 1.02x lift in 140 ms makes the remote's position readable from three metres. */
-    private void applyFocusScale(View view) {
-        view.setOnFocusChangeListener((v, focused) -> v.animate()
+    private static void animateFocusScale(View v, boolean focused) {
+        v.animate()
                 .scaleX(focused ? 1.02f : 1f)
                 .scaleY(focused ? 1.02f : 1f)
-                .setDuration(140L).start());
+                .setDuration(140L).start();
+    }
+
+    /** A 1.02x lift in 140 ms makes the remote's position readable from three metres. */
+    private void applyFocusScale(View view) {
+        view.setOnFocusChangeListener(LauncherSettingsActivity::animateFocusScale);
     }
 
     private void applyFocusScaleToTree(View view) {
@@ -1092,6 +1139,24 @@ public final class LauncherSettingsActivity extends Activity {
         refresh();
     }
 
+    static int nearestPresetIndex(int value, int[] presets) {
+        if (presets == null || presets.length == 0) return -1;
+        int bestIndex = 0;
+        int bestDiff = Math.abs(value - presets[0]);
+        for (int i = 1; i < presets.length; i++) {
+            int diff = Math.abs(value - presets[i]);
+            if (diff < bestDiff) {
+                bestDiff = diff;
+                bestIndex = i;
+            }
+        }
+        return bestIndex;
+    }
+
+    static int nearestDockOpacityIndex(int opacity) {
+        return nearestPresetIndex(opacity, DOCK_OPACITIES);
+    }
+
     private void refresh() {
         for (int i = 0; i < columnChoices.length; i++) {
             columnChoices[i].setSelected(columns == i + 4);
@@ -1099,17 +1164,15 @@ public final class LauncherSettingsActivity extends Activity {
         for (int i = 0; i < rowChoices.length; i++) {
             rowChoices[i].setSelected(rowsBelowDock == i);
         }
+        int dockSelected = nearestDockOpacityIndex(dockOpacity);
         for (int i = 0; i < dockChoices.length; i++) {
-            dockChoices[i].setSelected(dockOpacity == DOCK_OPACITIES[i]);
+            dockChoices[i].setSelected(i == dockSelected);
         }
         for (int i = 0; i < clockChoices.length; i++) {
             clockChoices[i].setSelected(CLOCK_FORMATS[i].equals(clockFormat));
         }
         for (int i = 0; i < standbyChoices.length; i++) {
             standbyChoices[i].setSelected(standbyTimeoutSeconds == STANDBY_TIMEOUTS[i]);
-        }
-        if (standbyDreamCaption != null) {
-            standbyDreamCaption.setOnClickListener(v -> openDreamSettings());
         }
         // Standard left-label/right-value rows: the label is in the layout, only the value changes.
         animationsChoice.setText(getString(animations ? R.string.switch_on : R.string.switch_off));
@@ -1118,8 +1181,11 @@ public final class LauncherSettingsActivity extends Activity {
         advancedChoice.setText(getString(advancedEffects ? R.string.switch_on : R.string.switch_off));
         advancedChoice.setBackgroundResource(
                 advancedEffects ? R.drawable.settings_switch_on : R.drawable.settings_switch_off);
+        if (advancedRow != null) {
+            advancedRow.setEnabled(animations);
+            advancedRow.setAlpha(animations ? 1f : 0.5f);
+        }
         advancedChoice.setEnabled(animations);
-        advancedChoice.setAlpha(animations ? 1f : 0.5f);
         String wallpaperCurrent = choices.getString(Config.WALLPAPER_CHOICE_KEY, null);
         wallpaperChoice.setText("none".equals(wallpaperCurrent) ? getString(R.string.wallpaper_none)
                 : wallpaperCurrent != null ? wallpaperCurrent

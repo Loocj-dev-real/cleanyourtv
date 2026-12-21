@@ -44,6 +44,53 @@ android {
     }
 }
 
+// AGP's optimizeReleaseResources task shortens resource paths only. Collapse the resource-name pool as
+// well: it saves about 24 KB of resources.arsc, and resources.cfg keeps the banner_* names that
+// AppAdapter.bundledBanner() looks up with getIdentifier(). The optimized flat archive goes back into
+// the same intermediate file, before packaging and signing, so every release build (CI, Docker, a local
+// ./gradlew assembleRelease) ships it and tools/disable.sh's APK size gate sees the smaller file.
+def releaseResourceCollapseConfig = file('resource-collapse.cfg')
+tasks.matching { it.name == 'optimizeReleaseResources' }.configureEach { task ->
+    outputs.upToDateWhen { false }
+    outputs.cacheIf { false }
+    doLast {
+        def sdkDir = androidComponents.sdkComponents.sdkDirectory.get().asFile
+        def aapt2Override = System.getProperty('android.aapt2FromMavenOverride') ?:
+                providers.gradleProperty('android.aapt2FromMavenOverride').orNull
+        def aapt2 = (aapt2Override?.trim()) ? file(aapt2Override) : null
+        if (aapt2 == null) {
+            def buildTools = new File(sdkDir, 'build-tools')
+            def candidates = buildTools.isDirectory() ? buildTools.listFiles()?.findAll {
+                new File(it, 'aapt2').isFile()
+            }?.sort { a, b -> b.name <=> a.name } : []
+            if (!candidates) {
+                throw new GradleException("no aapt2 in ${buildTools} to collapse release resource names")
+            }
+            aapt2 = new File(candidates[0], 'aapt2')
+        }
+        def outDir = task.optimizedProcessedRes.get().asFile
+        def apFiles = outDir.listFiles({ f -> f.name.endsWith('.ap_') } as FileFilter)
+        if (!apFiles || apFiles.length != 1) {
+            throw new GradleException("expected one .ap_ in ${outDir}, found ${apFiles?.collect { it.name }}")
+        }
+        def input = apFiles[0]
+        def tmp = new File(outDir, input.name + '.collapsed')
+        def command = [aapt2.absolutePath, 'optimize', '--collapse-resource-names',
+                       '--deduplicate-entry-values', '--resources-config-path',
+                       releaseResourceCollapseConfig.absolutePath, '-o', tmp.absolutePath,
+                       input.absolutePath]
+        def process = new ProcessBuilder(command).redirectErrorStream(true).start()
+        def output = process.inputStream.getText('UTF-8')
+        def status = process.waitFor()
+        if (status != 0) {
+            tmp.delete()
+            throw new GradleException("aapt2 optimize failed (${status}): ${output}")
+        }
+        java.nio.file.Files.move(tmp.toPath(), input.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+}
+
 dependencies {
     implementation 'androidx.recyclerview:recyclerview:1.3.2'
     implementation 'androidx.dynamicanimation:dynamicanimation:1.0.0'

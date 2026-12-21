@@ -56,6 +56,7 @@ public class OledOrganicGradientDotView extends View {
     private double timeScale = 1d;
 
     private boolean active = true;
+    private boolean ignoreWindowFocus;
     private boolean isAnimating;
     private double accumulatedTimeSec;
     private long lastFrameNanos;
@@ -143,9 +144,9 @@ public class OledOrganicGradientDotView extends View {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
+        leftScrimPaint.setShader(null);
         if (w <= 0 || h <= 0) {
             cellW = cellH = minR = maxR = 0f;
-            leftScrimPaint.setShader(null);
             return;
         }
         cellW = w / (float) OledOrganicMath.COLS;
@@ -153,17 +154,53 @@ public class OledOrganicGradientDotView extends View {
         float minCell = Math.min(cellW, cellH);
         minR = minCell * OledOrganicMath.DOT_MIN_R_FACTOR;
         maxR = minCell * OledOrganicMath.DOT_MAX_R_FACTOR;
+        ensureLeftScrimShader();
+    }
+
+    private void ensureLeftScrimShader() {
+        int w = getWidth();
+        if (w <= 0 || getHeight() <= 0 || leftScrimPaint.getShader() != null) return;
         leftScrimPaint.setShader(new LinearGradient(
                 0f, 0f, w * OledOrganicMath.SCRIM_END_FRACTION, 0f,
                 new int[]{0xBE000000, 0x58000000, 0x00000000},
                 new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
     }
 
+    private boolean canAnimate() {
+        return active && (ignoreWindowFocus || hasWindowFocus());
+    }
+
+    void setIgnoreWindowFocus(boolean ignore) {
+        if (ignoreWindowFocus == ignore) return;
+        ignoreWindowFocus = ignore;
+        if (canAnimate()) resumeAnimation();
+        else pauseAnimation();
+    }
+
+    boolean isIgnoreWindowFocus() {
+        return ignoreWindowFocus;
+    }
+
+    boolean isAnimating() {
+        return isAnimating;
+    }
+
+    boolean hasLeftScrimShader() {
+        return leftScrimPaint.getShader() != null;
+    }
+
+    /** Release the animation and scrim shader while Home is stopped under memory pressure. */
+    void releaseGraphicsForBackground() {
+        pauseAnimation();
+        cancelGradientAnimation();
+        leftScrimPaint.setShader(null);
+    }
+
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         lastFrameNanos = System.nanoTime();
-        if (active && hasWindowFocus() && getVisibility() == VISIBLE) resumeAnimation();
+        if (canAnimate() && getVisibility() == VISIBLE) resumeAnimation();
     }
 
     @Override
@@ -176,13 +213,13 @@ public class OledOrganicGradientDotView extends View {
     @Override
     public void onWindowFocusChanged(boolean hasWindowFocus) {
         super.onWindowFocusChanged(hasWindowFocus);
-        if (hasWindowFocus && active) resumeAnimation();
+        if (canAnimate()) resumeAnimation();
         else pauseAnimation();
     }
 
     void setActive(boolean on) {
         active = on;
-        if (on && hasWindowFocus()) resumeAnimation();
+        if (canAnimate()) resumeAnimation();
         else pauseAnimation();
     }
 
@@ -193,7 +230,8 @@ public class OledOrganicGradientDotView extends View {
     }
 
     void resumeAnimation() {
-        if (isAnimating || !active || !hasWindowFocus()) return;
+        if (isAnimating || !canAnimate()) return;
+        if (!standby) ensureLeftScrimShader();
         isAnimating = true;
         lastFrameNanos = System.nanoTime();
         if (getVisibility() == VISIBLE) invalidate();
@@ -201,7 +239,7 @@ public class OledOrganicGradientDotView extends View {
 
     /** A remote key wakes the field and restarts its clock without a jump in phase. */
     void onUserInteraction() {
-        if (!active || !hasWindowFocus()) return;
+        if (!canAnimate()) return;
         if (!isAnimating) resumeAnimation();
     }
 
@@ -256,9 +294,12 @@ public class OledOrganicGradientDotView extends View {
             canvas.drawPoints(groupPoints[g], 0, count, dotPaint);
         }
 
-        if (!standby && leftScrimPaint.getShader() != null) {
-            canvas.drawRect(0f, 0f, getWidth() * OledOrganicMath.SCRIM_END_FRACTION,
-                    getHeight(), leftScrimPaint);
+        if (!standby) {
+            ensureLeftScrimShader();
+            if (leftScrimPaint.getShader() != null) {
+                canvas.drawRect(0f, 0f, getWidth() * OledOrganicMath.SCRIM_END_FRACTION,
+                        getHeight(), leftScrimPaint);
+            }
         }
 
         if (isAnimating && getVisibility() == VISIBLE) {

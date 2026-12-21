@@ -636,6 +636,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         standbyDate = findViewById(R.id.standbyDate);
         standby = new HomeStandbyController(oledMatrix, homeContent, standbyOverlay,
                 standbyClock, standbyDate, () -> dynamicPair);
+        standby.setClockFormat(cfg.clockFormat);
         standby.setIdleTimeoutSeconds(cfg.homeStandbyTimeoutSeconds);
         View btnStandby = findViewById(R.id.btnStandby);
         btnStandby.setOnClickListener(v -> standby.trigger());
@@ -1010,6 +1011,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
         btnInputs = findViewById(R.id.btnInputs);
         View btnSettings = findViewById(R.id.btnSettings);
+        View standbyButton = findViewById(R.id.btnStandby);
         btnInputs.setOnClickListener(v -> showInputs());
         btnWifi.setOnClickListener(v -> openNetworkPill());
         btnVpn.setOnClickListener(v -> openVpnPill());
@@ -1100,8 +1102,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 return true;
             }
             int firstButton = firstVisibleTopBarButton().getId();
+            // The standby clock sits after Settings in the normal layout; without it as the right edge,
+            // the guard on Settings swallowed Right and the standby button could not be reached.
+            int lastButton = standbyButton != null && standbyButton.getVisibility() == View.VISIBLE
+                    ? R.id.btnStandby : R.id.btnSettings;
             int leftButton = rtlMenuBar ? R.id.btnSettings : firstButton;
-            int rightButton = rtlMenuBar ? firstButton : R.id.btnSettings;
+            int rightButton = rtlMenuBar ? firstButton : lastButton;
             if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT && v.getId() == leftButton) return true;
             return keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && v.getId() == rightButton;
         };
@@ -1111,11 +1117,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         btnWifi.setOnKeyListener(pillKeys);
         btnVpn.setOnKeyListener(pillKeys);
         btnSettings.setOnKeyListener(pillKeys);
+        if (standbyButton != null) standbyButton.setOnKeyListener(pillKeys);
         btnReorder.setOnKeyListener(pillKeys);
         btnLibraryTop.setOnKeyListener(pillKeys);
         for (View button : topAppButtons) button.setOnKeyListener(pillKeys);
         if (advancedEffects) {
             List<View> pills = new ArrayList<>(Arrays.asList(btnInputs, btnWifi, btnVpn, btnReorder, btnLibraryTop, btnSettings));
+            if (standbyButton != null) pills.add(standbyButton);
             if (btnWeather != null && weatherEnabled) pills.add(btnWeather);
             if (btnBoost != null && boostPillEnabled) pills.add(btnBoost);
             pills.addAll(topAppButtons);
@@ -1299,6 +1307,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // The wave resumes from its accumulated phase; the window-focus callback starts it once Home is focused.
         if (oledMode) oledMatrix.setActive(true);
         if (arcMode) arcCarousel.resumeAnimation();
+        if (glass != null) glass.ensureGraphicsReady();
         // A festival that started or ended while Home was in the background: rebuild with or without it.
         if (festive != festival.active(LocalDate.now())) {
             recreate();
@@ -1329,6 +1338,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             default:
                 break;
         }
+        if (arcMode && arcCarousel != null && !arcCarousel.hasSlots() && adapter.appCount() > 0) {
+            arcCarousel.onAdapterChanged();
+            arcCarousel.setFocusedPosition(Math.max(0, Math.min(lastFocused, adapter.appCount() - 1)), false);
+        }
         if (openLiveTvAfterBoot()) return;
         updateGreeting();
         updatePanel();
@@ -1358,7 +1371,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             LocalDate today = LocalDate.now();
             if (!reducedMotion && !today.equals(lastPetalShower)) {
                 lastPetalShower = today;
-                handler.postDelayed(this::playPetalShower, 450);
+                handler.postDelayed(petalShower, 450);
             }
         }
     }
@@ -1546,9 +1559,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         ambient.animate().cancel();
         heroArt.animate().cancel();
         heroLogo.animate().cancel();
+        if (glass != null) glass.animate().cancel();
+        if (springX != null) springX.cancel();
+        if (springY != null) springY.cancel();
         stopLogoPulse();
         handler.removeCallbacks(minuteTick);
         handler.removeCallbacks(openWhenOnline);
+        handler.removeCallbacks(petalShower);
         startPending = null;   // leaving Home before the network came back: the boot's app stays closed
         stopStats();
         stopWeather();
@@ -1567,6 +1584,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     protected void onStop() {
         super.onStop();
         started = false;
+        if (oledMode && oledMatrix != null) oledMatrix.setActive(false);
+        if (arcMode && arcCarousel != null) arcCarousel.pauseAnimation();
+        if (standby != null) standby.onPause();
+        if (glass != null) glass.animate().cancel();
+        if (springX != null) springX.cancel();
+        if (springY != null) springY.cancel();
+        stopStats();
+        stopWeather();
+        handler.removeCallbacks(minuteTick);
+        handler.removeCallbacks(turnTick);
+        handler.removeCallbacks(petalShower);
         unregisterReceiver(timeReceiver);
         clockRefresh.stop();
         handler.removeCallbacks(clockCheck);
@@ -1592,7 +1620,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // process in the foreground; never blank the screen the owner is looking at.
         if (!MemoryTrimPolicy.shouldRelease(level, started)) return;
         DynamicAppGradientExtractor.trimCache();
-        if (arcMode) arcCarousel.trimMemory();
+        if (oledMatrix != null) oledMatrix.releaseGraphicsForBackground();
+        if (glass != null) glass.releaseGraphicsForBackground();
+        if (arcMode && arcCarousel != null) arcCarousel.trimMemory();
         adapter.clear();
         // Detach the adapter too: with Home stopped no layout pass runs, so the tile views (and the bitmaps
         // they hold) would stay attached until Home comes back. setAdapter(null) recycles them now.
@@ -3742,6 +3772,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (focused) action.run();
         });
     }
+
+    private final Runnable petalShower = this::playPetalShower;
 
     private void playPetalShower() {
         if (isFinishing() || isDestroyed()) return;

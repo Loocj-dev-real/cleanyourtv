@@ -24,17 +24,38 @@ public final class OledDotMatrixDreamService extends DreamService {
     private TextView clockText;
     private TextView dateText;
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final SimpleDateFormat timeFmt = new SimpleDateFormat("HH:mm", Locale.getDefault());
-    private final SimpleDateFormat dateFmt = new SimpleDateFormat("EEEE, dd/MM", Locale.getDefault());
     private final Random random = new Random();
+    private String clockFormat = "system";
+    private SimpleDateFormat cachedTimeFmt;
+    private String cachedTimePattern;
+    private Locale cachedTimeLocale;
+    private SimpleDateFormat cachedDateFmt;
+    private Locale cachedDateLocale;
     private int paletteIdx;
+
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(LauncherLocale.wrap(base));
+    }
 
     private final Runnable tickClock = new Runnable() {
         @Override
         public void run() {
             Date now = new Date();
-            clockText.setText(timeFmt.format(now));
-            dateText.setText(dateFmt.format(now));
+            boolean is24 = ClockFormat.is24(OledDotMatrixDreamService.this, clockFormat);
+            String pattern = HomeStandbyController.timePattern(is24);
+            Locale locale = Locale.getDefault();
+            if (cachedTimeFmt == null || !pattern.equals(cachedTimePattern) || !locale.equals(cachedTimeLocale)) {
+                cachedTimePattern = pattern;
+                cachedTimeLocale = locale;
+                cachedTimeFmt = new SimpleDateFormat(pattern, locale);
+            }
+            if (cachedDateFmt == null || !locale.equals(cachedDateLocale)) {
+                cachedDateLocale = locale;
+                cachedDateFmt = new SimpleDateFormat("EEEE, dd/MM", locale);
+            }
+            clockText.setText(cachedTimeFmt.format(now));
+            dateText.setText(cachedDateFmt.format(now));
             clockContainer.animate()
                     .translationX(StandbySpec.shift(random.nextInt(), StandbySpec.SHIFT_X_MAX + 10))
                     .translationY(StandbySpec.shift(random.nextInt(), StandbySpec.SHIFT_Y_MAX + 10))
@@ -56,9 +77,12 @@ public final class OledDotMatrixDreamService extends DreamService {
         super.onAttachedToWindow();
         setInteractive(false);
         setFullscreen(true);
+        setScreenBright(false);
+        clockFormat = Config.load(this).clockFormat;
 
         FrameLayout root = new FrameLayout(this);
         dotView = new OledOrganicGradientDotView(this, null);
+        dotView.setIgnoreWindowFocus(true);
         dotView.setStandbyVisualMode(true);
         dotView.setGradientPair(OledGradientPresets.get(0));
         clockText = new TextView(this);

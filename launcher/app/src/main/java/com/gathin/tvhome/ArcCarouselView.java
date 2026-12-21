@@ -203,18 +203,28 @@ public class ArcCarouselView extends View {
     }
 
     void resumeAnimation() {
-        if (getVisibility() == VISIBLE && slotCount > 0) invalidate();
+        if (getVisibility() == VISIBLE) {
+            if (slotCount == 0 && adapter != null && adapter.appCount() > 0 && focusedPosition >= 0) {
+                rebuildSlots(displayedPosition, displayedPosition);
+            }
+            if (slotCount > 0) invalidate();
+        }
+    }
+
+    boolean hasSlots() {
+        return slotCount > 0;
+    }
+
+    int cachedArtCount() {
+        return artCache.size();
     }
 
     void trimMemory() {
         cancelFocusAnimator();
         displayedPosition = targetPosition;
-        if (adapter != null && focusedPosition >= 0) rebuildSlots(displayedPosition, displayedPosition);
-        else {
-            clearArtCache();
-            slotCount = 0;
-            invalidate();
-        }
+        clearArtCache();
+        slotCount = 0;
+        invalidate();
     }
 
     private void cancelFocusAnimator() {

@@ -1,4 +1,3 @@
-# Shrink and optimise, but keep class and method names: the size win comes from dropping unused
-# AndroidX code, not from renaming, and readable stack traces matter more in a sideloaded app
-# where crash reports arrive as screenshots.
--dontobfuscate
+# R8 shrinks, optimises and obfuscates the launcher. Obfuscation, class repackaging and dropping debug
+# line tables keep the release APK compact; mapping.txt (not shipped) maps a frame back.
+-repackageclasses 'o'

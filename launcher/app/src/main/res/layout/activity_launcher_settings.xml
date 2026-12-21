@@ -18,7 +18,10 @@
         android:layout_height="match_parent"
         android:layout_weight="0.26"
         android:orientation="vertical"
-        android:paddingEnd="18dp">
+        android:paddingStart="0dp"
+        android:paddingTop="0dp"
+        android:paddingEnd="18dp"
+        android:paddingBottom="0dp">
 
         <TextView
             android:layout_width="match_parent"
@@ -195,15 +198,13 @@
 
                 <TextView
                     android:id="@+id/standbyDreamCaption"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    style="@style/SettingsRow"
                     android:layout_marginTop="16dp"
-                    android:text="@string/standby_dream_title"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="20sp" />
+                    android:text="@string/standby_dream_title" />
 
                 <!-- Standard rows: label left, current value right. -->
                 <LinearLayout
+                    android:id="@+id/wallpaperRow"
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
                     android:layout_marginTop="16dp"
@@ -219,6 +220,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:duplicateParentState="true"
                         android:text="@string/wallpaper_label"
                         android:textColor="#FFFFFFFF"
                         android:textSize="18sp" />
@@ -227,6 +229,7 @@
                         android:id="@+id/wallpaperChoice"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:duplicateParentState="true"
                         android:ellipsize="end"
                         android:gravity="end"
                         android:maxWidth="180dp"
@@ -236,6 +239,7 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/animationsRow"
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
                     android:layout_marginTop="10dp"
@@ -251,6 +255,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:duplicateParentState="true"
                         android:text="@string/animations_label"
                         android:textColor="#FFFFFFFF"
                         android:textSize="18sp" />
@@ -260,6 +265,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:background="@drawable/settings_switch_off"
+                        android:duplicateParentState="true"
                         android:gravity="center"
                         android:minWidth="64dp"
                         android:textColor="#FFFFFFFF"
@@ -267,6 +273,7 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/advancedRow"
                     android:layout_width="match_parent"
                     android:layout_height="52dp"
                     android:layout_marginTop="10dp"
@@ -282,6 +289,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:duplicateParentState="true"
                         android:text="@string/advanced_effects"
                         android:textColor="#FFFFFFFF"
                         android:textSize="18sp" />
@@ -291,6 +299,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:background="@drawable/settings_switch_off"
+                        android:duplicateParentState="true"
                         android:gravity="center"
                         android:minWidth="64dp"
                         android:textColor="#FFFFFFFF"

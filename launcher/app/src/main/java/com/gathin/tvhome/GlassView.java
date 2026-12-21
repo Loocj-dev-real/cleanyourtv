@@ -62,6 +62,9 @@ public class GlassView extends View {
             int b = ((glowRgb & 0xFF) * 4 + 255) / 5;
             rim.setColor(0xFA000000 | (r << 16) | (g << 8) | b);
         }
+        if (getWidth() > 0 && getHeight() > 0) {
+            ensureGraphicsReady();
+        }
         updateFillShader(getHeight());
         invalidate();
     }
@@ -86,15 +89,43 @@ public class GlassView extends View {
         fill.setShader(new LinearGradient(0, 0, 0, h, topColor, bottomColor, Shader.TileMode.CLAMP));
     }
 
+    private void updateSpecularShader(int h) {
+        if (h <= 0) return;
+        specular.setShader(new LinearGradient(0, 0, 0, h * 0.45f, 0x66FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+    }
+
+    /** Release GPU hardware layer FBO and gradient shaders while Home is stopped in background. */
+    void releaseGraphicsForBackground() {
+        setLayerType(LAYER_TYPE_NONE, null);
+        fill.setShader(null);
+        specular.setShader(null);
+    }
+
+    void ensureGraphicsReady() {
+        if (getLayerType() != LAYER_TYPE_HARDWARE) {
+            setLayerType(LAYER_TYPE_HARDWARE, null);
+        }
+        int h = getHeight();
+        if (getWidth() > 0 && h > 0) {
+            if (fill.getShader() == null) updateFillShader(h);
+            if (specular.getShader() == null) updateSpecularShader(h);
+        }
+    }
+
+    boolean hasActiveShaders() {
+        return fill.getShader() != null && specular.getShader() != null;
+    }
+
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         updateFillShader(h);
-        specular.setShader(new LinearGradient(0, 0, 0, h * 0.45f, 0x66FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+        updateSpecularShader(h);
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
+        ensureGraphicsReady();
         float inset = 6f * density;   // room for the glow
         rect.set(inset, inset, getWidth() - inset, getHeight() - inset);
 

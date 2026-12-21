@@ -12,8 +12,9 @@
 
     <TextView
         android:id="@+id/proRowTitle"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:layout_weight="1"
         android:layout_marginEnd="16dp"
         android:duplicateParentState="true"
         android:ellipsize="end"
@@ -23,9 +24,9 @@
 
     <TextView
         android:id="@+id/proRowSummary"
-        android:layout_width="0dp"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
+        android:maxWidth="220dp"
         android:duplicateParentState="true"
         android:ellipsize="end"
         android:gravity="end"

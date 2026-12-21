@@ -62,7 +62,7 @@ what the `set-home-activity` attempts above ran into.
 
 `dumpsys package com.gathin.tvhome | grep -o "[A-Z_]*DIRECT_BOOT_AWARE"` printed
 `PARTIALLY_DIRECT_BOOT_AWARE`, twice. That is the answer for the package, not for the activity Home starts
-in: in the launcher's manifest `HomeKeyService` is the one component marked
+in: in the launcher's manifest `HomeKeyService`, `GuardRevival` and `ProAlarmReceiver` are the components marked
 `android:directBootAware="true"`, and `com.gathin.tvhome/.MainActivity` is not marked, so the line does not
 say whether Home can start before the first unlock.
 

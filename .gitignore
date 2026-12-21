@@ -12,6 +12,12 @@ shots/
 work/
 # local agent planning notes and scratch plans stay out of the repository
 docs/superpowers/
+CHECKLIST_*.md
+backup_tcl_packages.txt
+1.md
+2.md
+3.md
+restore_tcl_tv.sh
 # Perfetto traces from tools/trace.py: large, and they hold the TV's process list
 traces/
 # Results from tools/bench.py: result.json carries the address the run was given and the TV's fingerprint.

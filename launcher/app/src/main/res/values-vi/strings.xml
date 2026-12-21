@@ -317,4 +317,34 @@
     <string name="hotkeys_assigned_count">%1$d phím đã gán ›</string>
     <string name="switch_on">Bật</string>
     <string name="switch_off">Tắt</string>
+
+    <!-- Nhãn & mô tả giao diện Cài đặt tvOS Dark Glass. -->
+    <string name="settings_rail_ram_title">RAM khả dụng</string>
+    <string name="settings_rail_ram_value">%1$d MB</string>
+    <string name="settings_rail_ram_meta">Mở Tiện ích để dọn toàn bộ app nền</string>
+    <string name="settings_section_layout">Lưới &amp; thanh dock</string>
+    <string name="settings_section_clock_standby">Đồng hồ &amp; màn hình chờ</string>
+    <string name="settings_section_backdrop">Hình nền &amp; hiệu ứng</string>
+    <string name="settings_section_pin">Khóa PIN &amp; ứng dụng</string>
+    <string name="settings_section_schedule">Hẹn giờ hàng ngày</string>
+    <string name="settings_section_memory">Bộ nhớ &amp; ứng dụng</string>
+    <string name="settings_section_utilities">Thời tiết &amp; remote</string>
+    <string name="settings_section_theme">Cấu hình mặc định</string>
+    <string name="settings_section_tv">Hệ thống TV</string>
+    <string name="settings_cat_ui_sub">Số cột, độ đậm dock, màn hình chờ OLED và hình nền</string>
+    <string name="settings_cat_safety_sub">Khung giờ khóa PIN, khóa app riêng và tự mở hàng ngày</string>
+    <string name="settings_cat_utils_sub">Tự dọn app nền, dọn RAM nhanh, thời tiết và phím tắt</string>
+    <string name="settings_cat_system_sub">Khôi phục theme, chọn Home mặc định và cài đặt Android TV</string>
+    <string name="pro_pin_lock_sub">Yêu cầu mã PIN 4 số trong khung giờ đã chọn</string>
+    <string name="pro_pin_window_sub">Giờ bắt đầu và kết thúc khóa mỗi ngày</string>
+    <string name="pro_pin_change_sub">Đổi mật khẩu PIN 4 chữ số</string>
+    <string name="pro_locked_apps_sub">Hỏi PIN khi mở ứng dụng đã chọn hoặc Cài đặt</string>
+    <string name="pro_auto_launch_sub">Tự mở ứng dụng yêu thích vào giờ hẹn mỗi ngày</string>
+    <string name="pro_auto_launch_time_sub">Thời điểm hiện đếm ngược (bấm Back để hủy)</string>
+    <string name="pro_auto_launch_app_sub">Ứng dụng sẽ được tự động mở</string>
+    <string name="pro_single_app_sub">Tự kill app nền vừa thoát khi về Home hoặc chuyển app</string>
+    <string name="pro_boost_pill_sub">Hiện nút RAM trống trên thanh trên cùng của Home</string>
+    <string name="pro_boost_now_sub">Kill mọi app nền không bảo vệ và xóa cache launcher</string>
+    <string name="pro_weather_city_sub">Thành phố cho thời tiết Open-Meteo (chỉ khi đang bật)</string>
+    <string name="pro_hotkeys_sub">Gán phím cứng trên remote để mở app hoặc thao tác nhanh</string>
 </resources>

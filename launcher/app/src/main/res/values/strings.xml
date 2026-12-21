@@ -327,4 +327,34 @@
     <string name="hotkeys_assigned_count">%1$d keys assigned ›</string>
     <string name="switch_on">On</string>
     <string name="switch_off">Off</string>
+
+    <!-- tvOS Dark Glass settings layout labels and subtitles. -->
+    <string name="settings_rail_ram_title">Available RAM</string>
+    <string name="settings_rail_ram_value">%1$d MB</string>
+    <string name="settings_rail_ram_meta">Tap Boost in Tools to free memory</string>
+    <string name="settings_section_layout">Layout &amp; dock</string>
+    <string name="settings_section_clock_standby">Clock &amp; standby</string>
+    <string name="settings_section_backdrop">Backdrop &amp; motion</string>
+    <string name="settings_section_pin">PIN &amp; app lock</string>
+    <string name="settings_section_schedule">Daily schedule</string>
+    <string name="settings_section_memory">Memory &amp; apps</string>
+    <string name="settings_section_utilities">Weather &amp; remote</string>
+    <string name="settings_section_theme">Theme defaults</string>
+    <string name="settings_section_tv">TV system</string>
+    <string name="settings_cat_ui_sub">Grid columns, dock opacity, OLED standby and backdrop</string>
+    <string name="settings_cat_safety_sub">Daily PIN window, locked apps and scheduled launch</string>
+    <string name="settings_cat_utils_sub">Background app cleanup, RAM boost, weather and shortcuts</string>
+    <string name="settings_cat_system_sub">Reset overrides, default Home chooser and Android TV settings</string>
+    <string name="pro_pin_lock_sub">Require 4-digit PIN during the chosen time window</string>
+    <string name="pro_pin_window_sub">Daily start and end time for screen lock</string>
+    <string name="pro_pin_change_sub">Update the 4-digit passcode</string>
+    <string name="pro_locked_apps_sub">Require PIN before opening selected apps or Settings</string>
+    <string name="pro_auto_launch_sub">Automatically open your chosen app every day</string>
+    <string name="pro_auto_launch_time_sub">Trigger time with cancellable countdown overlay</string>
+    <string name="pro_auto_launch_app_sub">Target app launched at the scheduled time</string>
+    <string name="pro_single_app_sub">Close the previous background app when switching or going Home</string>
+    <string name="pro_boost_pill_sub">Show the live RAM boost pill on the Home top bar</string>
+    <string name="pro_boost_now_sub">Kill all non-protected background apps and clear launcher cache</string>
+    <string name="pro_weather_city_sub">City used by Open-Meteo weather (only when enabled)</string>
+    <string name="pro_hotkeys_sub">Map physical remote buttons to apps or quick actions</string>
 </resources>

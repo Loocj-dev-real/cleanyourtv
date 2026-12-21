@@ -323,4 +323,33 @@
     <string name="pro_hotkey_capture_title">לחצו על כפתור בשלט</string>
     <string name="pro_hotkey_capture_message">לחצו על הכפתור בשלט הטלוויזיה שברצונכם לשייך.\n\nלחצו על Back לביטול.</string>
     <string name="pro_hotkey_capture_unsupported">כפתור ניווט/עצמת קול שמור — נסו כפתור אחר</string>
+
+    <string name="settings_rail_ram_title">זיכרון RAM פנוי</string>
+    <string name="settings_rail_ram_value">%1$d MB</string>
+    <string name="settings_rail_ram_meta">פתחו כלים כדי לנקות אפליקציות רקע</string>
+    <string name="settings_section_layout">פריסה ושורת Dock</string>
+    <string name="settings_section_clock_standby">שעון ומצב המתנה</string>
+    <string name="settings_section_backdrop">רקע ותנועה</string>
+    <string name="settings_section_pin">נעילת PIN ואפליקציות</string>
+    <string name="settings_section_schedule">תזמון יומי</string>
+    <string name="settings_section_memory">זיכרון ואפליקציות</string>
+    <string name="settings_section_utilities">מזג אוויר ושלט</string>
+    <string name="settings_section_theme">ברירת מחדל של ערכת נושא</string>
+    <string name="settings_section_tv">מערכת הטלוויזיה</string>
+    <string name="settings_cat_ui_sub">עמודות רשת, אטימות Dock, המתנת OLED ורקע</string>
+    <string name="settings_cat_safety_sub">חלון נעילת PIN יומי, נעילת אפליקציות והפעלה אוטומטית</string>
+    <string name="settings_cat_utils_sub">ניקוי אפליקציות רקע, האצת RAM, מזג אוויר וקיצורי שלט</string>
+    <string name="settings_cat_system_sub">איפוס התאמות, מסך בית ברירת מחדל והגדרות Android TV</string>
+    <string name="pro_pin_lock_sub">דרוש קוד PIN בן 4 ספרות בחלון הזמן שנבחר</string>
+    <string name="pro_pin_window_sub">שעת התחלה וסיום לנעילה יומית</string>
+    <string name="pro_pin_change_sub">עדכון קוד הגישה בן 4 הספרות</string>
+    <string name="pro_locked_apps_sub">דרוש PIN לפני פתיחת אפליקציות נבחרות או הגדרות</string>
+    <string name="pro_auto_launch_sub">פתח אוטומטית את האפליקציה שנבחרה בכל יום</string>
+    <string name="pro_auto_launch_time_sub">זמן הפעלה עם ספירה לאחור הניתנת לביטול</string>
+    <string name="pro_auto_launch_app_sub">האפליקציה שתיפתח בשעה המתוזמנת</string>
+    <string name="pro_single_app_sub">סגור את אפליקציית הרקע הקודמת במעבר או בחזרה לבית</string>
+    <string name="pro_boost_pill_sub">הצג כפתור RAM פנוי בסרגל העליון במסך הבית</string>
+    <string name="pro_boost_now_sub">עצור אפליקציות רקע לא מוגנות ונקה מטמון של המסך</string>
+    <string name="pro_weather_city_sub">עיר לשירות Open-Meteo (כשהמזג אוויר מופעל)</string>
+    <string name="pro_hotkeys_sub">שייך כפתורים פיזיים בשלט לאפליקציות או פעולות מהירות</string>
 </resources>

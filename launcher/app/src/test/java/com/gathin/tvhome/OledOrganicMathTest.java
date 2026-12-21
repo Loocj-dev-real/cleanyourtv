@@ -11,9 +11,12 @@ public class OledOrganicMathTest {
 
     @Test
     public void gridDimensionsAndRadiusOrderMatchSpec() {
-        assertEquals(52, OledOrganicMath.COLS);
-        assertEquals(29, OledOrganicMath.ROWS);
-        assertEquals(52 * 29, OledOrganicMath.COLS * OledOrganicMath.ROWS);
+        assertEquals(36, OledOrganicMath.COLS);
+        assertEquals(20, OledOrganicMath.ROWS);
+        assertEquals(36 * 20, OledOrganicMath.COLS * OledOrganicMath.ROWS);
+        assertEquals(12, OledOrganicMath.FPS_HOME);
+        assertEquals(8, OledOrganicMath.FPS_STANDBY);
+        assertTrue(OledOrganicMath.HOME_TIME_SCALE > 0d && OledOrganicMath.HOME_TIME_SCALE < 0.5d);
         assertTrue(OledOrganicMath.DOT_MIN_R_FACTOR > 0f);
         assertTrue(OledOrganicMath.DOT_MAX_R_FACTOR > OledOrganicMath.DOT_MIN_R_FACTOR);
         assertTrue(OledOrganicMath.SKIP_INTENSITY > 0f);

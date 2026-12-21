@@ -193,6 +193,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final int dockSize;
     /** config dock_row: false makes the dock apps the first tiles of one plain grid (names shown, no empty slots). */
     private final boolean dockRow;
+    /** config dock_scroll: overflow dock apps stay hidden inside dockPool instead of spilling to row 2. */
+    private final boolean dockScroll;
     /** config single_row: tiles sit in one sideways row, each as wide as a grid column would be. */
     private final boolean singleRow;
     /** config always_show_names: the alpha of an unfocused tile's name (0 hides it). */
@@ -230,6 +232,8 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     /** Packages drawn from their icon and name even when they have a banner (config.xml icon_tiles). */
     private final Set<String> iconTiles;
     private final List<Entry> items = new ArrayList<>();
+    /** Full rotated dock list when dock_scroll hides overflow apps outside the visible dock row. */
+    private final List<Entry> dockPool = new ArrayList<>();
 
     AppAdapter(Context ctx, TileListener listener, int dockSize, Config cfg) {
         this.ctx = ctx;
@@ -248,6 +252,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         this.rowsBelowDock = cfg.rowsBelowDock;
         this.dockTitle = cfg.dockTitle;
         this.dockRow = cfg.dockRow;
+        this.dockScroll = cfg.dockScroll;
         this.singleRow = cfg.singleRow;
         this.restNameAlpha = cfg.alwaysShowNames ? 0.75f : 0f;
         this.cinematic = cfg.cinematicHome;
@@ -346,10 +351,17 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         }
         docked = 0;
         while (docked < fresh.size() && isDocked(fresh.get(docked))) docked++;
-        emptySlots = dockRow && !reordering ? DockSlots.empty(docked, dockSize, fresh.size(), fillDock) : 0;
-        for (int i = 0; i < emptySlots; i++) {
-            fresh.add(docked + i, new Entry(Entry.EMPTY, "", new ComponentName(ctx, "empty-dock-slot-" + i),
-                    null, null, null, 0));
+        dockPool.clear();
+        if (dockScroll && dockRow && !singleRow && !reordering && docked > dockSize) {
+            dockPool.addAll(fresh.subList(0, docked));
+            fresh.subList(dockSize, docked).clear();
+            emptySlots = 0;
+        } else {
+            emptySlots = dockRow && !reordering ? DockSlots.empty(docked, dockSize, fresh.size(), fillDock) : 0;
+            for (int i = 0; i < emptySlots; i++) {
+                fresh.add(docked + i, new Entry(Entry.EMPTY, "", new ComponentName(ctx, "empty-dock-slot-" + i),
+                        null, null, null, 0));
+            }
         }
         items.clear();
         items.addAll(fresh);
@@ -600,6 +612,7 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
     boolean containsPackage(String pkg) {
         for (Entry entry : items) if (entry.pkg.equals(pkg)) return true;
+        for (Entry entry : dockPool) if (entry.pkg.equals(pkg)) return true;
         return false;
     }
 
@@ -642,7 +655,12 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     /** Keys of the movable tiles in their current order, for Order (empty dock slots are not tiles). */
     List<String> movableKeys() {
         List<String> keys = new ArrayList<>();
-        for (int i = 0; i < movableCount(); i++) {
+        int count = movableCount();
+        int visibleDock = !dockPool.isEmpty() ? Math.min(dockSize, count) : 0;
+        for (Entry e : dockPool) {
+            if (e.kind != Entry.EMPTY) keys.add(e.component.flattenToShortString());
+        }
+        for (int i = visibleDock; i < count; i++) {
             Entry e = items.get(i);
             if (e.kind != Entry.EMPTY) keys.add(e.component.flattenToShortString());
         }
@@ -681,6 +699,12 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
      * refocusing it, which kept the shelf and the glow redrawing through every key press.
      */
     void rotateDock(boolean forward, int docked) {
+        if (!dockPool.isEmpty() && dockPool.size() > dockSize && items.size() >= dockSize) {
+            DockWindow.rotate(dockPool, forward, dockPool.size());
+            for (int i = 0; i < dockSize; i++) items.set(i, dockPool.get(i));
+            notifyItemRangeChanged(0, dockSize);
+            return;
+        }
         int before = items.size();
         DockWindow.rotate(items, forward, docked);
         if (items.size() == before && docked > 1) notifyItemRangeChanged(0, docked);

@@ -1,324 +1,451 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Two-pane Android TV settings: a fixed category rail on the left and one independently scrolling
-     pane on the right. Every id from the old single-column screen is preserved, so the activity and
-     the repo's settings-row tests keep working. -->
+<!-- tvOS Dark Glass two-pane Android TV settings: a rounded category rail with live RAM status on
+     the left (26%) and rounded grouped cards on the right (74%). Every legacy id is preserved so
+     activity bindings and repo settings-row tests continue to pass. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="#FF06080D"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:orientation="horizontal"
-    android:background="#FF090B0F"
-    android:paddingStart="32dp"
-    android:paddingEnd="32dp"
+    android:paddingStart="28dp"
     android:paddingTop="20dp"
+    android:paddingEnd="28dp"
     android:paddingBottom="20dp">
 
-    <!-- Left rail: 26% of the width, four categories with minimal vector icons. -->
+    <!-- Left rail: 26% width -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="match_parent"
-        android:layout_weight="0.26"
+        android:layout_marginEnd="18dp"
+        android:layout_weight="0.27"
+        android:background="@drawable/settings_rail_bg"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:orientation="vertical"
-        android:paddingStart="0dp"
-        android:paddingTop="0dp"
-        android:paddingEnd="18dp"
-        android:paddingBottom="0dp">
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="20dp"
-            android:text="@string/launcher_settings"
-            android:textColor="#FFFFFFFF"
-            android:textSize="24sp" />
-
-        <TextView
-            android:id="@+id/categoryUi"
-            style="@style/SettingsCategory"
-            android:text="@string/settings_category_ui"
-            android:drawableStart="@drawable/ic_picture" />
-
-        <TextView
-            android:id="@+id/categorySafety"
-            style="@style/SettingsCategory"
-            android:text="@string/settings_category_safety"
-            android:drawableStart="@drawable/ic_lock" />
-
-        <TextView
-            android:id="@+id/categoryUtils"
-            style="@style/SettingsCategory"
-            android:text="@string/settings_category_utils"
-            android:drawableStart="@drawable/ic_ram_boost" />
-
-        <TextView
-            android:id="@+id/categorySystem"
-            style="@style/SettingsCategory"
-            android:text="@string/settings_category_system"
-            android:drawableStart="@drawable/ic_settings" />
-    </LinearLayout>
-
-    <!-- Right pane: 74% of the width; only one category's rows are visible at a time. -->
-    <ScrollView
-        android:id="@+id/settingsScroll"
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="0.74"
-        android:background="#FF131720"
-        android:fillViewport="true"
-        android:paddingStart="24dp"
-        android:paddingEnd="8dp">
+        android:paddingStart="16dp"
+        android:paddingTop="18dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="16dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="18dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:text="@string/launcher_settings"
+                android:textColor="#FFFFFFFF"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/settings_badge_bg"
+                android:paddingStart="8dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="2dp"
+                android:text="v3.8"
+                android:textColor="#FF00D2A0"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/categoryUi"
+            style="@style/SettingsCategory"
+            android:drawableStart="@drawable/ic_picture"
+            android:text="@string/settings_category_ui" />
+
+        <TextView
+            android:id="@+id/categorySafety"
+            style="@style/SettingsCategory"
+            android:drawableStart="@drawable/ic_lock"
+            android:text="@string/settings_category_safety" />
+
+        <TextView
+            android:id="@+id/categoryUtils"
+            style="@style/SettingsCategory"
+            android:drawableStart="@drawable/ic_ram_boost"
+            android:text="@string/settings_category_utils" />
+
+        <TextView
+            android:id="@+id/categorySystem"
+            style="@style/SettingsCategory"
+            android:drawableStart="@drawable/ic_settings"
+            android:text="@string/settings_category_system" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <!-- Live memory card at the bottom of the rail -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/settings_card_bg"
             android:orientation="vertical"
-            android:paddingTop="4dp"
-            android:paddingBottom="20dp">
+            android:paddingStart="14dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="12dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.04"
+                android:text="@string/settings_rail_ram_title"
+                android:textAllCaps="true"
+                android:textColor="#FF8FA0B2"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/railRamValue"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="-- MB"
+                android:textColor="#FF00D2A0"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/railRamMeta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="@string/settings_rail_ram_meta"
+                android:textColor="#FF8FA0B2"
+                android:textSize="11.5sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Right pane: 73% width -->
+    <ScrollView
+        android:id="@+id/settingsScroll"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="0.73"
+        android:background="@drawable/settings_pane_bg"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:paddingStart="22dp"
+        android:paddingTop="18dp"
+        android:paddingEnd="22dp"
+        android:paddingBottom="18dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="vertical"
+            android:paddingBottom="12dp">
 
             <TextView
                 android:id="@+id/activeCategoryTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:textColor="#FF00D2A0"
-                android:textSize="20sp" />
+                android:textColor="#FFFFFFFF"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/activeCategorySubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="@string/settings_cat_ui_sub"
+                android:textColor="#FF8FA0B2"
+                android:textSize="13.5sp" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="14dp"
+                android:background="#1AFFFFFF" />
 
             <!-- 1. Giao diện & Nền -->
             <LinearLayout
                 android:id="@+id/categoryUiContent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:orientation="vertical">
 
                 <TextView
                     android:id="@+id/reorderChoice"
                     style="@style/SettingsRow"
+                    android:layout_marginBottom="12dp"
                     android:text="@string/reorder"
                     android:visibility="gone" />
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="@string/columns_label"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="20sp" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal">
-
-                    <TextView android:id="@+id/columns4" style="@style/SettingsColumnChoice" android:text="4" />
-                    <TextView android:id="@+id/columns5" style="@style/SettingsColumnChoice" android:text="5" />
-                    <TextView android:id="@+id/columns6" style="@style/SettingsColumnChoice" android:text="6" />
-                    <TextView android:id="@+id/columns7" style="@style/SettingsColumnChoice" android:text="7" />
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="@string/rows_below_dock_label"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="20sp" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal">
-
-                    <TextView android:id="@+id/rows0" style="@style/SettingsColumnChoice" android:text="0" />
-                    <TextView android:id="@+id/rows1" style="@style/SettingsColumnChoice" android:text="1" />
-                    <TextView android:id="@+id/rows2" style="@style/SettingsColumnChoice" android:text="2" />
-                    <TextView android:id="@+id/rows3" style="@style/SettingsColumnChoice" android:text="3" />
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="@string/dock_opacity_label"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="20sp" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal">
-
-                    <TextView android:id="@+id/dock100" style="@style/SettingsColumnChoice" android:text="100%" />
-                    <TextView android:id="@+id/dock70" style="@style/SettingsColumnChoice" android:text="70%" />
-                    <TextView android:id="@+id/dock50" style="@style/SettingsColumnChoice" android:text="50%" />
-                    <TextView android:id="@+id/dock30" style="@style/SettingsColumnChoice" android:text="30%" />
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:text="@string/dream_name"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="20sp" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal">
-
-                    <TextView android:id="@+id/clockSystem" style="@style/SettingsColumnChoice" android:text="@string/clock_format_system" />
-                    <TextView android:id="@+id/clock12" style="@style/SettingsColumnChoice" android:text="@string/clock_format_12" />
-                    <TextView android:id="@+id/clock24" style="@style/SettingsColumnChoice" android:text="@string/clock_format_24" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/standbyTimeoutCaption"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/standby_timeout_title"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="20sp" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:orientation="horizontal">
-
-                    <TextView android:id="@+id/standbyOff" style="@style/SettingsColumnChoice" android:text="@string/standby_timeout_off" />
-                    <TextView android:id="@+id/standby30s" style="@style/SettingsColumnChoice" android:text="@string/standby_timeout_30s" />
-                    <TextView android:id="@+id/standby60s" style="@style/SettingsColumnChoice" android:text="@string/standby_timeout_60s" />
-                    <TextView android:id="@+id/standby2m" style="@style/SettingsColumnChoice" android:text="@string/standby_timeout_2m" />
-                    <TextView android:id="@+id/standby5m" style="@style/SettingsColumnChoice" android:text="@string/standby_timeout_5m" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/standbyDreamCaption"
-                    style="@style/SettingsRow"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/standby_dream_title" />
-
-                <!-- Standard rows: label left, current value right. -->
-                <LinearLayout
-                    android:id="@+id/wallpaperRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="16dp"
-                    android:background="@drawable/settings_choice_bg"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="18dp"
-                    android:paddingEnd="18dp">
+                <!-- Card: Layout & Dock -->
+                <LinearLayout style="@style/SettingsCard">
+                    <TextView
+                        style="@style/SettingsSectionHeader"
+                        android:text="@string/settings_section_layout" />
 
                     <TextView
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:duplicateParentState="true"
-                        android:text="@string/wallpaper_label"
-                        android:textColor="#FFFFFFFF"
-                        android:textSize="18sp" />
+                        android:text="@string/columns_label"
+                        android:textColor="#FFE5ECF4"
+                        android:textSize="20sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:orientation="horizontal">
+
+                        <TextView android:id="@+id/columns4" style="@style/SettingsColumnChoice" android:text="4" />
+                        <TextView android:id="@+id/columns5" style="@style/SettingsColumnChoice" android:text="5" />
+                        <TextView android:id="@+id/columns6" style="@style/SettingsColumnChoice" android:text="6" />
+                        <TextView android:id="@+id/columns7" style="@style/SettingsColumnChoice" android:layout_marginEnd="0dp" android:text="7" />
+                    </LinearLayout>
 
                     <TextView
-                        android:id="@+id/wallpaperChoice"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:duplicateParentState="true"
-                        android:ellipsize="end"
-                        android:gravity="end"
-                        android:maxWidth="180dp"
-                        android:singleLine="true"
-                        android:textColor="#FFACB8C1"
-                        android:textSize="15sp" />
+                        android:layout_marginTop="14dp"
+                        android:text="@string/rows_below_dock_label"
+                        android:textColor="#FFE5ECF4"
+                        android:textSize="20sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:orientation="horizontal">
+
+                        <TextView android:id="@+id/rows0" style="@style/SettingsColumnChoice" android:text="0" />
+                        <TextView android:id="@+id/rows1" style="@style/SettingsColumnChoice" android:text="1" />
+                        <TextView android:id="@+id/rows2" style="@style/SettingsColumnChoice" android:text="2" />
+                        <TextView android:id="@+id/rows3" style="@style/SettingsColumnChoice" android:layout_marginEnd="0dp" android:text="3" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="@string/dock_opacity_label"
+                        android:textColor="#FFE5ECF4"
+                        android:textSize="20sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:orientation="horizontal">
+
+                        <TextView android:id="@+id/dock100" style="@style/SettingsColumnChoice" android:text="100%" />
+                        <TextView android:id="@+id/dock70" style="@style/SettingsColumnChoice" android:text="70%" />
+                        <TextView android:id="@+id/dock50" style="@style/SettingsColumnChoice" android:text="50%" />
+                        <TextView android:id="@+id/dock30" style="@style/SettingsColumnChoice" android:layout_marginEnd="0dp" android:text="30%" />
+                    </LinearLayout>
                 </LinearLayout>
 
-                <LinearLayout
-                    android:id="@+id/animationsRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/settings_choice_bg"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="18dp"
-                    android:paddingEnd="18dp">
+                <!-- Card: Clock & Standby -->
+                <LinearLayout style="@style/SettingsCard">
+                    <TextView
+                        style="@style/SettingsSectionHeader"
+                        android:text="@string/settings_section_clock_standby" />
 
                     <TextView
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:duplicateParentState="true"
-                        android:text="@string/animations_label"
-                        android:textColor="#FFFFFFFF"
-                        android:textSize="18sp" />
+                        android:text="@string/dream_name"
+                        android:textColor="#FFE5ECF4"
+                        android:textSize="20sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:orientation="horizontal">
+
+                        <TextView android:id="@+id/clockSystem" style="@style/SettingsColumnChoice" android:text="@string/clock_format_system" />
+                        <TextView android:id="@+id/clock12" style="@style/SettingsColumnChoice" android:text="@string/clock_format_12" />
+                        <TextView android:id="@+id/clock24" style="@style/SettingsColumnChoice" android:layout_marginEnd="0dp" android:text="@string/clock_format_24" />
+                    </LinearLayout>
 
                     <TextView
-                        android:id="@+id/animationsChoice"
-                        android:layout_width="wrap_content"
+                        android:id="@+id/standbyTimeoutCaption"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/settings_switch_off"
-                        android:duplicateParentState="true"
-                        android:gravity="center"
-                        android:minWidth="64dp"
-                        android:textColor="#FFFFFFFF"
-                        android:textSize="14sp" />
+                        android:layout_marginTop="14dp"
+                        android:text="@string/standby_timeout_title"
+                        android:textColor="#FFE5ECF4"
+                        android:textSize="20sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:orientation="horizontal">
+
+                        <TextView android:id="@+id/standbyOff" style="@style/SettingsColumnChoice" android:text="@string/standby_timeout_off" />
+                        <TextView android:id="@+id/standby30s" style="@style/SettingsColumnChoice" android:text="@string/standby_timeout_30s" />
+                        <TextView android:id="@+id/standby60s" style="@style/SettingsColumnChoice" android:text="@string/standby_timeout_60s" />
+                        <TextView android:id="@+id/standby2m" style="@style/SettingsColumnChoice" android:text="@string/standby_timeout_2m" />
+                        <TextView android:id="@+id/standby5m" style="@style/SettingsColumnChoice" android:layout_marginEnd="0dp" android:text="@string/standby_timeout_5m" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/standbyDreamCaption"
+                        style="@style/SettingsRow"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/standby_dream_title" />
                 </LinearLayout>
 
-                <LinearLayout
-                    android:id="@+id/advancedRow"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/settings_choice_bg"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="18dp"
-                    android:paddingEnd="18dp">
+                <!-- Card: Backdrop & Motion -->
+                <LinearLayout style="@style/SettingsCard">
+                    <TextView
+                        style="@style/SettingsSectionHeader"
+                        android:text="@string/settings_section_backdrop" />
+
+                    <LinearLayout
+                        android:id="@+id/wallpaperRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="54dp"
+                        android:background="@drawable/settings_choice_bg"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="18dp"
+                        android:paddingEnd="18dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:duplicateParentState="true"
+                            android:text="@string/wallpaper_label"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="17sp" />
+
+                        <TextView
+                            android:id="@+id/wallpaperChoice"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:duplicateParentState="true"
+                            android:ellipsize="end"
+                            android:gravity="end"
+                            android:maxWidth="200dp"
+                            android:singleLine="true"
+                            android:textColor="#FFACB8C1"
+                            android:textSize="14.5sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/animationsRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="54dp"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/settings_choice_bg"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="18dp"
+                        android:paddingEnd="18dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:duplicateParentState="true"
+                            android:text="@string/animations_label"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="17sp" />
+
+                        <TextView
+                            android:id="@+id/animationsChoice"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/settings_switch_off"
+                            android:duplicateParentState="true"
+                            android:gravity="center"
+                            android:minWidth="64dp"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13.5sp" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/advancedRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="54dp"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/settings_choice_bg"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="18dp"
+                        android:paddingEnd="18dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:duplicateParentState="true"
+                            android:text="@string/advanced_effects"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="17sp" />
+
+                        <TextView
+                            android:id="@+id/advancedChoice"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/settings_switch_off"
+                            android:duplicateParentState="true"
+                            android:gravity="center"
+                            android:minWidth="64dp"
+                            android:textColor="#FFFFFFFF"
+                            android:textSize="13.5sp" />
+                    </LinearLayout>
 
                     <TextView
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:duplicateParentState="true"
-                        android:text="@string/advanced_effects"
-                        android:textColor="#FFFFFFFF"
-                        android:textSize="18sp" />
+                        android:layout_marginTop="8dp"
+                        android:text="@string/advanced_effects_warning"
+                        android:textColor="#FF8FA0B2"
+                        android:textSize="12.5sp" />
 
                     <TextView
-                        android:id="@+id/advancedChoice"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/settings_switch_off"
-                        android:duplicateParentState="true"
-                        android:gravity="center"
-                        android:minWidth="64dp"
-                        android:textColor="#FFFFFFFF"
-                        android:textSize="14sp" />
+                        android:id="@+id/openOnStartChoice"
+                        style="@style/SettingsRow"
+                        android:layout_marginTop="12dp"
+                        android:visibility="gone" />
                 </LinearLayout>
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/advanced_effects_warning"
-                    android:textColor="#FFACB8C1"
-                    android:textSize="14sp" />
-
-                <TextView
-                    android:id="@+id/openOnStartChoice"
-                    style="@style/SettingsRow"
-                    android:layout_marginTop="16dp"
-                    android:visibility="gone" />
             </LinearLayout>
 
             <!-- 2. Bảo vệ & Hẹn giờ -->
@@ -326,57 +453,69 @@
                 android:id="@+id/categorySafetyContent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <include
-                    android:id="@+id/pinLockToggleRow"
-                    layout="@layout/item_pro_setting_row"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="4dp" />
+                <LinearLayout style="@style/SettingsCard">
+                    <TextView
+                        style="@style/SettingsSectionHeader"
+                        android:text="@string/settings_section_pin" />
 
-                <include
-                    android:id="@+id/pinLockWindowRow"
-                    layout="@layout/item_pro_setting_row"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="10dp" />
+                    <include
+                        android:id="@+id/pinLockToggleRow"
+                        layout="@layout/item_pro_setting_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
 
-                <include
-                    android:id="@+id/pinChangeRow"
-                    layout="@layout/item_pro_setting_row"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="10dp" />
+                    <include
+                        android:id="@+id/pinLockWindowRow"
+                        layout="@layout/item_pro_setting_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp" />
 
-                <include
-                    android:id="@+id/lockedAppsRow"
-                    layout="@layout/item_pro_setting_row"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="10dp" />
+                    <include
+                        android:id="@+id/pinChangeRow"
+                        layout="@layout/item_pro_setting_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp" />
 
-                <include
-                    android:id="@+id/autoLaunchToggleRow"
-                    layout="@layout/item_pro_setting_row"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="16dp" />
+                    <include
+                        android:id="@+id/lockedAppsRow"
+                        layout="@layout/item_pro_setting_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp" />
+                </LinearLayout>
 
-                <include
-                    android:id="@+id/autoLaunchTimeRow"
-                    layout="@layout/item_pro_setting_row"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="10dp" />
+                <LinearLayout style="@style/SettingsCard">
+                    <TextView
+                        style="@style/SettingsSectionHeader"
+                        android:text="@string/settings_section_schedule" />
 
-                <include
-                    android:id="@+id/autoLaunchAppRow"
-                    layout="@layout/item_pro_setting_row"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="10dp" />
+                    <include
+                        android:id="@+id/autoLaunchToggleRow"
+                        layout="@layout/item_pro_setting_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <include
+                        android:id="@+id/autoLaunchTimeRow"
+                        layout="@layout/item_pro_setting_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp" />
+
+                    <include
+                        android:id="@+id/autoLaunchAppRow"
+                        layout="@layout/item_pro_setting_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- 3. Tiện ích & Hiệu năng -->
@@ -384,43 +523,55 @@
                 android:id="@+id/categoryUtilsContent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <include
-                    android:id="@+id/singleAppModeRow"
-                    layout="@layout/item_pro_setting_row"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="4dp" />
+                <LinearLayout style="@style/SettingsCard">
+                    <TextView
+                        style="@style/SettingsSectionHeader"
+                        android:text="@string/settings_section_memory" />
 
-                <include
-                    android:id="@+id/boostPillRow"
-                    layout="@layout/item_pro_setting_row"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="10dp" />
+                    <include
+                        android:id="@+id/singleAppModeRow"
+                        layout="@layout/item_pro_setting_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
 
-                <include
-                    android:id="@+id/boostNowRow"
-                    layout="@layout/item_pro_setting_row"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="10dp" />
+                    <include
+                        android:id="@+id/boostPillRow"
+                        layout="@layout/item_pro_setting_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp" />
 
-                <include
-                    android:id="@+id/weatherCityRow"
-                    layout="@layout/item_pro_setting_row"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="16dp" />
+                    <include
+                        android:id="@+id/boostNowRow"
+                        layout="@layout/item_pro_setting_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp" />
+                </LinearLayout>
 
-                <include
-                    android:id="@+id/remoteHotkeysRow"
-                    layout="@layout/item_pro_setting_row"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="10dp" />
+                <LinearLayout style="@style/SettingsCard">
+                    <TextView
+                        style="@style/SettingsSectionHeader"
+                        android:text="@string/settings_section_utilities" />
+
+                    <include
+                        android:id="@+id/weatherCityRow"
+                        layout="@layout/item_pro_setting_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <include
+                        android:id="@+id/remoteHotkeysRow"
+                        layout="@layout/item_pro_setting_row"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- 4. Hệ thống -->
@@ -428,41 +579,54 @@
                 android:id="@+id/categorySystemContent"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <TextView
-                    android:id="@+id/followThemeChoice"
-                    style="@style/SettingsRow"
-                    android:text="@string/follow_theme" />
+                <LinearLayout style="@style/SettingsCard">
+                    <TextView
+                        style="@style/SettingsSectionHeader"
+                        android:text="@string/settings_section_theme" />
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="7dp"
-                    android:text="@string/follow_theme_hint"
-                    android:textColor="#FFACB8C1"
-                    android:textSize="14sp" />
+                    <TextView
+                        android:id="@+id/followThemeChoice"
+                        style="@style/SettingsRow"
+                        android:text="@string/follow_theme" />
 
-                <TextView
-                    android:id="@+id/defaultHomeChoice"
-                    style="@style/SettingsRow"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/home_settings" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/follow_theme_hint"
+                        android:textColor="#FF8FA0B2"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="7dp"
-                    android:text="@string/home_settings_help"
-                    android:textColor="#FFACB8C1"
-                    android:textSize="14sp" />
+                <LinearLayout style="@style/SettingsCard">
+                    <TextView
+                        style="@style/SettingsSectionHeader"
+                        android:text="@string/settings_section_tv" />
 
-                <TextView
-                    android:id="@+id/tvSettingsChoice"
-                    style="@style/SettingsRow"
-                    android:layout_marginTop="12dp"
-                    android:text="@string/tv_settings" />
+                    <TextView
+                        android:id="@+id/defaultHomeChoice"
+                        style="@style/SettingsRow"
+                        android:text="@string/home_settings" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/home_settings_help"
+                        android:textColor="#FF8FA0B2"
+                        android:textSize="12.5sp" />
+
+                    <TextView
+                        android:id="@+id/tvSettingsChoice"
+                        style="@style/SettingsRow"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/tv_settings" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

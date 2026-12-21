@@ -301,10 +301,21 @@ public class HomeKeyServiceTest {
         assertEquals("", tHome.nextLastMediaPkg);
         assertEquals(yt, tHome.killMediaPkg);
 
-        // Switching to a non-media app kills active media and resets tracking
+        // Switching to another third-party app kills previous app and starts tracking the new one
         HomeKeyService.MediaTrackTransition tOther =
                 HomeKeyService.nextMediaTrackingState(mytv, "com.netflix.ninja", true, false, own);
-        assertEquals("", tOther.nextLastMediaPkg);
+        assertEquals("com.netflix.ninja", tOther.nextLastMediaPkg);
         assertEquals(mytv, tOther.killMediaPkg);
+
+        HomeKeyService.MediaTrackTransition tThirdParty =
+                HomeKeyService.nextMediaTrackingState("com.netflix.ninja", "com.example.game", true, false, own);
+        assertEquals("com.example.game", tThirdParty.nextLastMediaPkg);
+        assertEquals("com.netflix.ninja", tThirdParty.killMediaPkg);
+
+        // Switching to protected system Settings kills previous app and resets tracking
+        HomeKeyService.MediaTrackTransition tSettings =
+                HomeKeyService.nextMediaTrackingState("com.example.game", "com.android.tv.settings", true, false, own);
+        assertEquals("", tSettings.nextLastMediaPkg);
+        assertEquals("com.example.game", tSettings.killMediaPkg);
     }
 }

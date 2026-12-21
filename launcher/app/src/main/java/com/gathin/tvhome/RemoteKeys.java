@@ -244,7 +244,7 @@ final class RemoteKeys {
         }
         String button = event.getDeviceId() + ":" + event.getKeyCode() + ":" + event.getScanCode();
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
-            presses.down(button, event.getEventTime(), event.getRepeatCount(), holdApp, ctx,
+            presses.down(button, event.getEventTime(), event.getRepeatCount(), app, holdApp, ctx,
                     target -> launch(ctx, target));
         } else if (event.getAction() == KeyEvent.ACTION_UP) {
             presses.up(button, event.getEventTime(), event.getDownTime(), event.isCanceled(), app, holdApp,
@@ -291,6 +291,11 @@ final class RemoteKeys {
 
         void down(String button, long eventTime, int repeatCount, String holdApp, Object owner,
                 Consumer<String> open) {
+            down(button, eventTime, repeatCount, null, holdApp, owner, open);
+        }
+
+        void down(String button, long eventTime, int repeatCount, String tapApp, String holdApp, Object owner,
+                Consumer<String> open) {
             if (repeatCount != 0) return;
             Press press = buttons.computeIfAbsent(button, b -> new Press());
             if (press.downAt == eventTime) {
@@ -303,7 +308,14 @@ final class RemoteKeys {
             press.fired = false;
             press.hold = null;
             press.owners.clear();
-            if (holdApp == null) return;
+            if (holdApp == null) {
+                // No hold mapping: launch immediately on ACTION_DOWN for zero release latency.
+                if (tapApp != null) {
+                    press.fired = true;
+                    open.accept(tapApp);
+                }
+                return;
+            }
             press.owners.put(owner, open);
             press.hold = () -> {
                 Consumer<String> first = press.owners.values().iterator().next();

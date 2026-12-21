@@ -549,7 +549,7 @@ public class HomeKeyService extends AccessibilityService {
                 || SYSTEM_UI_PACKAGE.equals(windowPkg) || isTransientOverlay) {
             return new MediaTrackTransition(current, "");
         }
-        if (SingleAppPolicy.isMediaPackage(windowPkg)) {
+        if (SingleAppPolicy.isTrackableApp(windowPkg, launcherPkg)) {
             if (!current.isEmpty() && !current.equals(windowPkg)) {
                 return new MediaTrackTransition(windowPkg, current);
             }
@@ -859,7 +859,7 @@ public class HomeKeyService extends AccessibilityService {
 
     /** stock_home_redirect after STOCK_HOME_DELAY_MS, unless another app's screen came up meanwhile. */
     private final Runnable stockHomeBack = this::redirectFromStockHome;
-    static final long STOCK_HOME_DELAY_MS = 150L;
+    static final long STOCK_HOME_DELAY_MS = 80L;
     /** The Google TV Assistant (voice search), which hands its results to the stock launcher. */
     static final String ASSISTANT_PACKAGE = "com.google.android.katniss";
     /** How long after the Assistant or a stock launcher deep link its home window still counts as opened on purpose. */
@@ -1029,7 +1029,7 @@ public class HomeKeyService extends AccessibilityService {
     }
 
     /** Lets the system see the key, so a long press still does what the firmware gives it. */
-    private static final long HOME_KEY_DELAY_MS = 250;
+    private static final long HOME_KEY_DELAY_MS = 100L;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     /** stock_home_redirect on the Home key: when the stock home is already on screen (it came up at boot, before

@@ -22,6 +22,7 @@ final class HomeStandbyController {
     private final OledOrganicGradientDotView dotView;
     private final View homeContent;
     private final View standbyOverlay;
+    private final View clockBlock;
     private final TextView clockText;
     private final TextView dateText;
     private final GradientSupplier currentGradient;
@@ -62,9 +63,15 @@ final class HomeStandbyController {
         public void run() {
             if (!isStandbyActive) return;
             updateClockTexts(new Date());
-            standbyOverlay.animate()
-                    .translationX(StandbySpec.shift(random.nextInt(), StandbySpec.SHIFT_X_MAX))
-                    .translationY(StandbySpec.shift(random.nextInt(), StandbySpec.SHIFT_Y_MAX))
+            int marginPx = Math.round(StandbySpec.OVERSCAN_MARGIN_DP
+                    * standbyOverlay.getResources().getDisplayMetrics().density);
+            int targetX = StandbySpec.safeShift(random.nextInt(), StandbySpec.SHIFT_X_MAX,
+                    standbyOverlay.getWidth(), clockBlock.getWidth(), marginPx);
+            int targetY = StandbySpec.safeShift(random.nextInt(), StandbySpec.SHIFT_Y_MAX,
+                    standbyOverlay.getHeight(), clockBlock.getHeight(), marginPx);
+            clockBlock.animate()
+                    .translationX(targetX)
+                    .translationY(targetY)
                     .setDuration(1200L).start();
             handler.postDelayed(this, StandbySpec.CLOCK_SHIFT_MS);
         }
@@ -84,6 +91,7 @@ final class HomeStandbyController {
         this.dotView = dotView;
         this.homeContent = homeContent;
         this.standbyOverlay = standbyOverlay;
+        this.clockBlock = clockText.getParent() instanceof View ? (View) clockText.getParent() : clockText;
         this.clockText = clockText;
         this.dateText = dateText;
         this.currentGradient = currentGradient;
@@ -151,6 +159,9 @@ final class HomeStandbyController {
         handler.removeCallbacks(backHoldRunnable);
         handler.removeCallbacks(wakeRunnable);
         standbyOverlay.animate().cancel();
+        clockBlock.animate().cancel();
+        clockBlock.setTranslationX(0f);
+        clockBlock.setTranslationY(0f);
         homeContent.animate().cancel();
         updateClockTexts(new Date());
         homeContent.animate().alpha(0f).setDuration(StandbySpec.FADE_MS)
@@ -172,12 +183,15 @@ final class HomeStandbyController {
         handler.removeCallbacks(tickClock);
         handler.removeCallbacks(cycleGradient);
         standbyOverlay.animate().cancel();
+        clockBlock.animate().cancel();
         homeContent.animate().cancel();
         standbyOverlay.animate().alpha(0f).setDuration(StandbySpec.WAKE_MS)
                 .withEndAction(() -> {
                     standbyOverlay.setVisibility(View.GONE);
                     standbyOverlay.setTranslationX(0f);
                     standbyOverlay.setTranslationY(0f);
+                    clockBlock.setTranslationX(0f);
+                    clockBlock.setTranslationY(0f);
                 }).start();
         homeContent.setVisibility(View.VISIBLE);
         homeContent.animate().withEndAction(null).alpha(1f).setDuration(StandbySpec.WAKE_MS).start();
@@ -212,12 +226,12 @@ final class HomeStandbyController {
                 swallowWakeUpKeyCode = KeyEvent.KEYCODE_UNKNOWN;
                 exitStandby();
             } else {
+                // Wake immediately on ACTION_DOWN (0 ms latency) while swallowing the matching
+                // ACTION_UP so OK cannot open a tile underneath the overlay.
                 swallowWakeUpKeyCode = keyCode;
                 if (event.getRepeatCount() == 0) {
-                    // The first key wakes Home in 300 ms and is swallowed, so OK or a selection cannot
-                    // open a tile underneath the clock overlay.
                     handler.removeCallbacks(wakeRunnable);
-                    handler.postDelayed(wakeRunnable, StandbySpec.WAKE_MS);
+                    exitStandby();
                 }
             }
             return true;
@@ -250,11 +264,14 @@ final class HomeStandbyController {
         if (isStandbyActive) {
             isStandbyActive = false;
             standbyOverlay.animate().cancel();
+            clockBlock.animate().cancel();
             homeContent.animate().cancel();
             standbyOverlay.setVisibility(View.GONE);
             standbyOverlay.setAlpha(0f);
             standbyOverlay.setTranslationX(0f);
             standbyOverlay.setTranslationY(0f);
+            clockBlock.setTranslationX(0f);
+            clockBlock.setTranslationY(0f);
             homeContent.setVisibility(View.VISIBLE);
             homeContent.setAlpha(1f);
             dotView.setStandbyVisualMode(false);

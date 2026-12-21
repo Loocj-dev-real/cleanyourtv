@@ -42,6 +42,16 @@ public class RamBoostTest {
         assertFalse(keepingYouTube.contains(YOUTUBE));
         assertTrue(keepingYouTube.contains(MYTV));
         assertEquals(SingleAppPolicy.DEFAULT_HEAVY_MEDIA.size() - 1, keepingYouTube.size());
+
+        List<String> custom = RamBoost.collectBoostTargets(Arrays.asList(
+                "com.example.game",
+                "com.spotify.tv.android",
+                LAUNCHER,
+                "com.google.android.gms",
+                "com.tcl.tvinput",
+                YOUTUBE,
+                "com.example.game"), YOUTUBE, LAUNCHER);
+        assertEquals(Arrays.asList("com.example.game", "com.spotify.tv.android"), custom);
     }
 
     @Test

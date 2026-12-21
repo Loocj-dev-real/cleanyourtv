@@ -31,7 +31,7 @@ public class OledOrganicGradientDotView extends View {
 
     private static final ArgbEvaluator EVALUATOR = new ArgbEvaluator();
 
-    private final Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint dotPaint = new Paint();
     private final Paint leftScrimPaint = new Paint();
     private final OledOrganicMath.Frame frame = new OledOrganicMath.Frame();
 
@@ -53,7 +53,7 @@ public class OledOrganicGradientDotView extends View {
     private boolean standby;
     private int targetFps = OledOrganicMath.FPS_HOME;
     private float brightnessScale = 1f;
-    private double timeScale = 1d;
+    private double timeScale = OledOrganicMath.HOME_TIME_SCALE;
 
     private boolean active = true;
     private boolean ignoreWindowFocus;
@@ -132,12 +132,14 @@ public class OledOrganicGradientDotView extends View {
         if (gradientListener != null) gradientListener.onGradientUpdated(primaryColor, secondaryColor);
     }
 
-    /** Standby: 18 fps, 65% brightness, 0.55x time and no left scrim. */
+    /** Standby: 8 fps, 65% brightness, slower drift and no left scrim. */
     void setStandbyVisualMode(boolean enabled) {
         standby = enabled;
         targetFps = enabled ? OledOrganicMath.FPS_STANDBY : OledOrganicMath.FPS_HOME;
         brightnessScale = enabled ? OledOrganicMath.STANDBY_BRIGHTNESS : 1f;
-        timeScale = enabled ? OledOrganicMath.STANDBY_TIME_SCALE : 1d;
+        timeScale = enabled
+                ? OledOrganicMath.HOME_TIME_SCALE * OledOrganicMath.STANDBY_TIME_SCALE
+                : OledOrganicMath.HOME_TIME_SCALE;
         if (getVisibility() == VISIBLE) invalidate();
     }
 
@@ -303,7 +305,7 @@ public class OledOrganicGradientDotView extends View {
         }
 
         if (isAnimating && getVisibility() == VISIBLE) {
-            postDelayed(frameRunnable, 1000L / Math.max(12, Math.min(60, targetFps)));
+            postDelayed(frameRunnable, 1000L / Math.max(6, Math.min(30, targetFps)));
         }
     }
 

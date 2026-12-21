@@ -404,4 +404,21 @@ public class RemoteKeysTest {
         assertFalse(RemoteKeys.isColorKey(182));
         assertFalse(RemoteKeys.isColorKey(187));
     }
+
+    @Test public void tapOnlyPressFiresImmediatelyOnDownAndIgnoresMatchingUp() {
+        List<String> opened = new ArrayList<>();
+        RemoteKeys.Presses presses = new RemoteKeys.Presses(new RemoteKeys.Presses.Timer() {
+            @Override public void post(Runnable hold, long delayMs) { }
+            @Override public void cancel(Runnable hold) { }
+        });
+        String btn = "1:183:0";
+        presses.down(btn, 100L, 0, "vn.mytvnet.b2cott", null, this, opened::add);
+        assertEquals(Arrays.asList("vn.mytvnet.b2cott"), opened);
+        // Duplicate copy from the second accessibility service must not fire twice.
+        presses.down(btn, 100L, 0, "vn.mytvnet.b2cott", null, new Object(), opened::add);
+        assertEquals(Arrays.asList("vn.mytvnet.b2cott"), opened);
+        // Matching ACTION_UP must not fire again.
+        presses.up(btn, 180L, 100L, false, "vn.mytvnet.b2cott", null, opened::add);
+        assertEquals(Arrays.asList("vn.mytvnet.b2cott"), opened);
+    }
 }

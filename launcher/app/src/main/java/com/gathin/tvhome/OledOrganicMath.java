@@ -13,18 +13,20 @@ package com.gathin.tvhome;
 final class OledOrganicMath {
     private OledOrganicMath() { }
 
-    static final int COLS = 52;
-    static final int ROWS = 29;
+    static final int COLS = 36;
+    static final int ROWS = 20;
 
-    static final float DOT_MIN_R_FACTOR = 0.078f;
-    static final float DOT_MAX_R_FACTOR = 0.168f;
+    static final float DOT_MIN_R_FACTOR = 0.088f;
+    static final float DOT_MAX_R_FACTOR = 0.19f;
     static final float BASE_INTENSITY = 0.16f;
     static final float SKIP_INTENSITY = 0.03f;
 
+    /** Calm drift scale (~3.3x slower than the original 52x29@24fps field). */
+    static final double HOME_TIME_SCALE = 0.30;
     /** radians per second of the spatial gradient's slow rotation */
-    static final double GRADIENT_ROTATION_RAD_PER_SEC = 0.11;
-    static final int FPS_HOME = 24;
-    static final int FPS_STANDBY = 18;
+    static final double GRADIENT_ROTATION_RAD_PER_SEC = 0.032;
+    static final int FPS_HOME = 12;
+    static final int FPS_STANDBY = 8;
     static final float STANDBY_BRIGHTNESS = 0.65f;
     static final float STANDBY_TIME_SCALE = 0.55f;
     static final float SCRIM_END_FRACTION = 0.36f;

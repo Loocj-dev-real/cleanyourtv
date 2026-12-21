@@ -19,6 +19,7 @@ import java.util.Random;
  * to avoid burn-in and the calm palette rotates every 25 seconds.
  */
 public final class OledDotMatrixDreamService extends DreamService {
+    private FrameLayout root;
     private OledOrganicGradientDotView dotView;
     private LinearLayout clockContainer;
     private TextView clockText;
@@ -56,9 +57,19 @@ public final class OledDotMatrixDreamService extends DreamService {
             }
             clockText.setText(cachedTimeFmt.format(now));
             dateText.setText(cachedDateFmt.format(now));
+            int marginPx = Math.round(StandbySpec.OVERSCAN_MARGIN_DP
+                    * getResources().getDisplayMetrics().density);
+            int targetX = root != null
+                    ? StandbySpec.safeShift(random.nextInt(), StandbySpec.SHIFT_X_MAX,
+                            root.getWidth(), clockContainer.getWidth(), marginPx)
+                    : 0;
+            int targetY = root != null
+                    ? StandbySpec.safeShift(random.nextInt(), StandbySpec.SHIFT_Y_MAX,
+                            root.getHeight(), clockContainer.getHeight(), marginPx)
+                    : 0;
             clockContainer.animate()
-                    .translationX(StandbySpec.shift(random.nextInt(), StandbySpec.SHIFT_X_MAX + 10))
-                    .translationY(StandbySpec.shift(random.nextInt(), StandbySpec.SHIFT_Y_MAX + 10))
+                    .translationX(targetX)
+                    .translationY(targetY)
                     .setDuration(1200L).start();
             handler.postDelayed(this, StandbySpec.CLOCK_SHIFT_MS);
         }
@@ -80,7 +91,7 @@ public final class OledDotMatrixDreamService extends DreamService {
         setScreenBright(false);
         clockFormat = Config.load(this).clockFormat;
 
-        FrameLayout root = new FrameLayout(this);
+        root = new FrameLayout(this);
         dotView = new OledOrganicGradientDotView(this, null);
         dotView.setIgnoreWindowFocus(true);
         dotView.setStandbyVisualMode(true);

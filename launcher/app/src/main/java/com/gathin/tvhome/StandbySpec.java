@@ -19,6 +19,7 @@ final class StandbySpec {
 
     static final int SHIFT_X_MAX = 130;
     static final int SHIFT_Y_MAX = 70;
+    static final int OVERSCAN_MARGIN_DP = 48;
 
     /** Backfilmed hold duration that triggers standby from Home. */
     static final long BACK_HOLD_MS = 600L;
@@ -40,5 +41,17 @@ final class StandbySpec {
         int v = randomInt % span;
         if (v < 0) v += span;
         return v - max;
+    }
+
+    /**
+     * Map an arbitrary integer into a shift guaranteed to keep {@code childSize} inside
+     * {@code parentSize} with at least {@code marginPx} clearance on each side.
+     */
+    static int safeShift(int randomInt, int maxPreferred, int parentSize, int childSize, int marginPx) {
+        if (parentSize <= 0 || childSize <= 0 || maxPreferred <= 0) return 0;
+        int available = (parentSize - childSize) / 2 - Math.max(0, marginPx);
+        if (available <= 0) return 0;
+        int bound = Math.min(maxPreferred, available);
+        return shift(randomInt, bound);
     }
 }

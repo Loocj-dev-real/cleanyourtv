@@ -2,6 +2,8 @@ package com.gathin.tvhome;
 
 import android.app.ActivityManager;
 import android.content.Context;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.widget.Toast;
@@ -12,12 +14,15 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 /**
- * Low-RAM background media reaper and 1-tap RAM & cache boost helper.
+ * Low-RAM background app reaper and 1-tap RAM & launcher-cache boost helper.
+ * Without root/Shizuku, Android allows killing background processes for non-protected apps via
+ * {@link ActivityManager#killBackgroundProcesses(String)} and clearing this app's own caches.
  * Never constructs a Looper Handler at class load time so plain JVM unit tests stay safe.
  */
 final class RamBoost {
@@ -44,8 +49,9 @@ final class RamBoost {
     }
 
     /**
-     * Kills background heavy media packages (except {@code keepPkg}, protected system apps, and self),
-     * clears internal cache files under {@code ctx.getCacheDir()}, and reports resulting free RAM.
+     * Kills background processes for all installed non-protected third-party apps (plus priority
+     * heavy media packages, except {@code keepPkg} and self), clears the launcher's internal cache
+     * directories and colour cache, and reports resulting free RAM.
      */
     static Result boost(Context ctx, String keepPkg) {
         long beforeMb = Math.max(0L, MemInfo.availableMb());
@@ -53,7 +59,7 @@ final class RamBoost {
             return new Result(beforeMb, 0L, 0);
         }
         String launcherPkg = ctx.getPackageName();
-        List<String> targets = boostTargets(keepPkg, launcherPkg);
+        List<String> targets = boostTargets(ctx, keepPkg, launcherPkg);
         ActivityManager am = ctx.getSystemService(ActivityManager.class);
         Set<String> beforeRunning = runningPackages(am);
         if (am != null) {
@@ -62,6 +68,8 @@ final class RamBoost {
             }
         }
         clearInternalCache(ctx.getCacheDir());
+        clearInternalCache(ctx.getCodeCacheDir());
+        DynamicAppGradientExtractor.trimCache();
         long afterMb = Math.max(0L, MemInfo.availableMb());
         int killed = computeKilledCount(targets, beforeRunning, launcherPkg);
         return new Result(afterMb, Math.max(0L, afterMb - beforeMb), killed);
@@ -80,13 +88,14 @@ final class RamBoost {
     }
 
     /**
-     * Reaps {@code previousMediaPkg} immediately when switching to {@code nextPkg} and schedules one
-     * follow-up kill at {@link #DELAYED_KILL_MS} once Android moves the outgoing task into cached state.
+     * Reaps {@code previousPkg} immediately when switching apps or returning Home, clears the
+     * launcher's own cache, and schedules one follow-up kill at {@link #DELAYED_KILL_MS} once
+     * Android moves the outgoing task into cached state.
      */
-    static void killPreviousMediaDelayed(Context ctx, String previousMediaPkg, String nextPkg) {
+    static void killPreviousMediaDelayed(Context ctx, String previousPkg, String nextPkg) {
         if (ctx == null) return;
         List<String> targets = SingleAppPolicy.targetsToKillOnTarget(
-                previousMediaPkg, nextPkg, ctx.getPackageName());
+                previousPkg, nextPkg, ctx.getPackageName());
         if (targets.isEmpty()) return;
         Context appCtx = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
         ActivityManager am = appCtx.getSystemService(ActivityManager.class);
@@ -95,19 +104,52 @@ final class RamBoost {
             if (am != null) killPackage(am, pkg);
             scheduleDelayedKill(handler, appCtx, pkg);
         }
+        if (appCtx.getPackageName().equals(nextPkg)) {
+            clearInternalCache(appCtx.getCacheDir());
+        }
     }
 
-    /** Returns heavy media packages eligible to be trimmed during a manual boost. */
+    /** Returns priority heavy media packages eligible to be trimmed during a manual boost. */
     static List<String> boostTargets(String keepPkg, String launcherPkg) {
-        List<String> targets = new ArrayList<>();
-        for (String pkg : SingleAppPolicy.DEFAULT_HEAVY_MEDIA) {
-            if (pkg.equals(keepPkg) || pkg.equals(launcherPkg)
-                    || SingleAppPolicy.PROTECTED_SYSTEM.contains(pkg)) {
-                continue;
+        return collectBoostTargets(SingleAppPolicy.DEFAULT_HEAVY_MEDIA, keepPkg, launcherPkg);
+    }
+
+    /**
+     * Returns every installed non-protected third-party app (plus {@link SingleAppPolicy#DEFAULT_HEAVY_MEDIA})
+     * eligible to be killed during a manual boost.
+     */
+    static List<String> boostTargets(Context ctx, String keepPkg, String launcherPkg) {
+        LinkedHashSet<String> candidates = new LinkedHashSet<>(SingleAppPolicy.DEFAULT_HEAVY_MEDIA);
+        if (ctx != null) {
+            try {
+                PackageManager pm = ctx.getPackageManager();
+                List<ApplicationInfo> apps = pm.getInstalledApplications(0);
+                if (apps != null) {
+                    for (ApplicationInfo info : apps) {
+                        if (info == null || info.packageName == null) continue;
+                        boolean isUserApp = (info.flags & ApplicationInfo.FLAG_SYSTEM) == 0
+                                || (info.flags & ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0;
+                        if (isUserApp) candidates.add(info.packageName);
+                    }
+                }
+            } catch (RuntimeException ignored) {
+                // Keep priority list when package enumeration is restricted.
             }
-            targets.add(pkg);
         }
-        return targets.isEmpty() ? Collections.emptyList() : Collections.unmodifiableList(targets);
+        return collectBoostTargets(candidates, keepPkg, launcherPkg);
+    }
+
+    static List<String> collectBoostTargets(
+            Iterable<String> candidates, String keepPkg, String launcherPkg) {
+        if (candidates == null) return Collections.emptyList();
+        Set<String> out = new LinkedHashSet<>();
+        for (String pkg : candidates) {
+            if (SingleAppPolicy.isKillablePackage(pkg, keepPkg, launcherPkg)) {
+                out.add(pkg);
+            }
+        }
+        return out.isEmpty() ? Collections.emptyList()
+                : Collections.unmodifiableList(new ArrayList<>(out));
     }
 
     /**

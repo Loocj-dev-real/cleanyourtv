@@ -303,6 +303,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private int dockSlides;
     /** True for the frame a dock slide rebinds its tiles: shelf, glow and glass snap instead of fading. */
     private boolean dockSliding;
+    private int dockSlideGen;
+    private int pendingDockSlideDir;
     /** config hero_logo_pulse: a slow glow behind the hero logo. */
     private boolean logoPulse;
     private View heroLogoGlow;
@@ -1562,6 +1564,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (glass != null) glass.animate().cancel();
         if (springX != null) springX.cancel();
         if (springY != null) springY.cancel();
+        dockSlideGen++;
+        dockSliding = false;
+        pendingDockSlideDir = 0;
         stopLogoPulse();
         handler.removeCallbacks(minuteTick);
         handler.removeCallbacks(openWhenOnline);
@@ -1590,6 +1595,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (glass != null) glass.animate().cancel();
         if (springX != null) springX.cancel();
         if (springY != null) springY.cancel();
+        dockSlideGen++;
+        dockSliding = false;
+        pendingDockSlideDir = 0;
         stopStats();
         stopWeather();
         handler.removeCallbacks(minuteTick);
@@ -1605,7 +1613,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // changes. Read the level now that Home is gone, so the tiles go even when the callback came too early.
         android.app.ActivityManager.RunningAppProcessInfo state = new android.app.ActivityManager.RunningAppProcessInfo();
         android.app.ActivityManager.getMyMemoryState(state);
-        if (MemoryTrimPolicy.shouldRelease(state.lastTrimLevel, started)) onTrimMemory(state.lastTrimLevel);
+        if (MemoryTrimPolicy.shouldRelease(state.lastTrimLevel, started)) {
+            onTrimMemory(state.lastTrimLevel);
+        } else {
+            // Proactively drop heavy backdrop/art caches on exit so 1 GB RAM TVs give maximum
+            // headroom to foreground video apps immediately.
+            DynamicAppGradientExtractor.trimCache();
+            if (oledMatrix != null) oledMatrix.releaseGraphicsForBackground();
+            if (glass != null) glass.releaseGraphicsForBackground();
+            heroArtCache.clear();
+            heroArtKey = null;
+        }
     }
 
     /**
@@ -3036,25 +3054,77 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      */
     private void slideDock(boolean forward, int docked) {
         if (docked <= COLUMNS) return;
+        // If the user taps again mid-slide, finish the pending rotation immediately so no press is dropped.
+        if (dockSliding && pendingDockSlideDir != 0) {
+            boolean prevForward = pendingDockSlideDir > 0;
+            pendingDockSlideDir = 0;
+            adapter.rotateDock(prevForward, docked);
+            if (arcMode && arcCarousel != null) arcCarousel.onAdapterChanged();
+            dockSlides = DockWindow.clampSlides(dockSlides + (prevForward ? 1 : -1), docked, COLUMNS);
+            focusTile(DockWindow.focusSlot(COLUMNS, prevForward));
+        }
+        final int gen = ++dockSlideGen;
         dockSliding = true;
-        adapter.rotateDock(forward, docked);
-        if (arcMode) arcCarousel.onAdapterChanged();
-        dockSlides = DockWindow.clampSlides(dockSlides + (forward ? 1 : -1), docked, COLUMNS);
-        int slot = DockWindow.focusSlot(COLUMNS, forward);
-        focusTile(slot);
-        // One small tile fades and slides into the new slot. The shelf and the glow stay snapped, so a slide
-        // costs one card-sized animation instead of a full-screen fade on every key press.
-        RecyclerView.ViewHolder vh = grid.findViewHolderForAdapterPosition(slot);
-        if (vh != null) {
+        pendingDockSlideDir = forward ? 1 : -1;
+        final int outEdge = forward ? 0 : COLUMNS - 1;
+        final int inEdge = forward ? COLUMNS - 1 : 0;
+        final float dir = forward ? -1f : 1f;
+        final float edgeShift = 24f * density;
+        final float rowShift = 14f * density;
+        final long outMs = 110L;
+        final long inMs = 150L;
+
+        // Always play the x1 (260 ms) dock transition even when reduced_motion pauses backdrop effects.
+        for (int i = 0; i < COLUMNS; i++) {
+            RecyclerView.ViewHolder vh = grid.findViewHolderForAdapterPosition(i);
+            if (vh == null) continue;
             View card = vh.itemView.findViewById(R.id.card);
-            if (card != null && animations && !reducedMotion) {
-                card.animate().cancel();
-                card.setAlpha(0.55f);
-                card.setTranslationX((forward ? 10f : -10f) * density);
-                card.animate().alpha(1f).translationX(0f).setDuration(120).start();
+            if (card == null) continue;
+            card.animate().cancel();
+            if (i == outEdge) {
+                card.animate().alpha(0f).translationX(dir * edgeShift)
+                        .setDuration(outMs).start();
+            } else {
+                card.animate().alpha(0.88f).translationX(dir * rowShift)
+                        .setDuration(outMs).start();
             }
         }
-        grid.post(() -> dockSliding = false);
+
+        handler.postDelayed(() -> {
+            if (gen != dockSlideGen || stopped) return;
+            pendingDockSlideDir = 0;
+            adapter.rotateDock(forward, docked);
+            if (arcMode && arcCarousel != null) arcCarousel.onAdapterChanged();
+            dockSlides = DockWindow.clampSlides(dockSlides + (forward ? 1 : -1), docked, COLUMNS);
+            int slot = DockWindow.focusSlot(COLUMNS, forward);
+            focusTile(slot);
+            grid.post(() -> {
+                if (gen != dockSlideGen || stopped) {
+                    dockSliding = false;
+                    return;
+                }
+                for (int i = 0; i < COLUMNS; i++) {
+                    RecyclerView.ViewHolder vh = grid.findViewHolderForAdapterPosition(i);
+                    if (vh == null) continue;
+                    View card = vh.itemView.findViewById(R.id.card);
+                    if (card == null) continue;
+                    card.animate().cancel();
+                    if (i == inEdge) {
+                        card.setAlpha(0f);
+                        card.setTranslationX(-dir * edgeShift);
+                    } else {
+                        card.setAlpha(0.88f);
+                        card.setTranslationX(-dir * rowShift);
+                    }
+                    card.animate().alpha(1f).translationX(0f)
+                            .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                            .setDuration(inMs).start();
+                }
+                handler.postDelayed(() -> {
+                    if (gen == dockSlideGen) dockSliding = false;
+                }, inMs);
+            });
+        }, outMs);
     }
 
     @Override

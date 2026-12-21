@@ -1,7 +1,6 @@
 package com.gathin.tvhome;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -68,6 +67,8 @@ public final class LauncherSettingsActivity extends Activity {
     private View[] categoryButtons;
     private View[] categoryContents;
     private TextView activeCategoryTitle;
+    private TextView activeCategorySubtitle;
+    private TextView railRamValue;
     private View settingsScroll;
     private int activeCategory;
 
@@ -216,12 +217,14 @@ public final class LauncherSettingsActivity extends Activity {
             if (advancedEffects) {
                 setAdvanced(false);
             } else {
-                new AlertDialog.Builder(this)
-                        .setTitle(R.string.advanced_effects)
-                        .setMessage(R.string.advanced_effects_warning)
-                        .setPositiveButton(R.string.enable, (dialog, which) -> setAdvanced(true))
-                        .setNegativeButton(android.R.string.cancel, null)
-                        .show();
+                TvDialog.showMessage(this,
+                        getString(R.string.advanced_effects),
+                        getString(R.string.advanced_effects_warning),
+                        getString(R.string.enable), d -> {
+                            d.dismiss();
+                            setAdvanced(true);
+                        },
+                        getString(android.R.string.cancel), Dialog::dismiss, null);
             }
         });
         openOnStartChoice = findViewById(R.id.openOnStartChoice);
@@ -297,51 +300,66 @@ public final class LauncherSettingsActivity extends Activity {
 
     private void bindProRows() {
         pinLockToggleRow = bindProRow(R.id.pinLockToggleRow, R.string.pro_pin_lock_title,
-                v -> togglePinLock());
+                R.string.pro_pin_lock_sub, v -> togglePinLock());
         pinLockWindowRow = bindProRow(R.id.pinLockWindowRow, R.string.pro_pin_window_title,
-                v -> withProtectedAccess(this::showPinWindowPicker));
-        pinChangeRow = bindProRow(R.id.pinChangeRow, R.string.pro_pin_change_title, v -> {
+                R.string.pro_pin_window_sub, v -> withProtectedAccess(this::showPinWindowPicker));
+        pinChangeRow = bindProRow(R.id.pinChangeRow, R.string.pro_pin_change_title,
+                R.string.pro_pin_change_sub, v -> {
             String currentPin = ProPrefs.pinLockCode(this, config);
             verifyCurrentPin(R.string.pro_pin_enter_current,
                     () -> promptNewPinFlow(currentPin), null);
         });
         lockedAppsRow = bindProRow(R.id.lockedAppsRow, R.string.pro_locked_apps_title,
-                v -> withProtectedAccess(this::showLockedAppsPicker));
+                R.string.pro_locked_apps_sub, v -> withProtectedAccess(this::showLockedAppsPicker));
 
-        autoLaunchToggleRow = bindProRow(R.id.autoLaunchToggleRow, R.string.pro_auto_launch_title, v -> {
+        autoLaunchToggleRow = bindProRow(R.id.autoLaunchToggleRow, R.string.pro_auto_launch_title,
+                R.string.pro_auto_launch_sub, v -> {
             ProPrefs.setAutoLaunchEnabled(this, !ProPrefs.isAutoLaunchEnabled(this, config));
             applyProChange();
         });
         autoLaunchTimeRow = bindProRow(R.id.autoLaunchTimeRow, R.string.pro_auto_launch_time_title,
-                v -> showAutoLaunchTimePicker());
+                R.string.pro_auto_launch_time_sub, v -> showAutoLaunchTimePicker());
         autoLaunchAppRow = bindProRow(R.id.autoLaunchAppRow, R.string.pro_auto_launch_app_title,
-                v -> showAutoLaunchAppPicker());
+                R.string.pro_auto_launch_app_sub, v -> showAutoLaunchAppPicker());
 
-        singleAppModeRow = bindProRow(R.id.singleAppModeRow, R.string.pro_single_app_title, v -> {
+        singleAppModeRow = bindProRow(R.id.singleAppModeRow, R.string.pro_single_app_title,
+                R.string.pro_single_app_sub, v -> {
             ProPrefs.setSingleAppMode(this, !ProPrefs.isSingleAppEnabled(this, config));
             applyProChange();
         });
-        boostPillRow = bindProRow(R.id.boostPillRow, R.string.pro_boost_pill_title, v -> {
+        boostPillRow = bindProRow(R.id.boostPillRow, R.string.pro_boost_pill_title,
+                R.string.pro_boost_pill_sub, v -> {
             ProPrefs.setBoostPillEnabled(this, !ProPrefs.isBoostPillEnabled(this, config));
             applyProChange();
         });
-        boostNowRow = bindProRow(R.id.boostNowRow, R.string.pro_boost_now_title, v -> {
+        boostNowRow = bindProRow(R.id.boostNowRow, R.string.pro_boost_now_title,
+                R.string.pro_boost_now_sub, v -> {
             RamBoost.boostAndToast(this, "");
             refreshProRows();
         });
 
-        weatherCityRow = bindProRow(R.id.weatherCityRow, R.string.pro_weather_city_title, v -> {
+        weatherCityRow = bindProRow(R.id.weatherCityRow, R.string.pro_weather_city_title,
+                R.string.pro_weather_city_sub, v -> {
             if (weatherPicker != null) {
                 weatherPicker.show(WeatherClient.effectiveLocation(this, config));
             }
         });
         remoteHotkeysRow = bindProRow(R.id.remoteHotkeysRow, R.string.pro_hotkeys_title,
-                v -> showRemoteHotkeysPicker());
+                R.string.pro_hotkeys_sub, v -> showRemoteHotkeysPicker());
     }
 
-    private View bindProRow(int id, int titleRes, View.OnClickListener listener) {
+    private View bindProRow(int id, int titleRes, int subtitleRes, View.OnClickListener listener) {
         View row = findViewById(id);
         ((TextView) row.findViewById(R.id.proRowTitle)).setText(titleRes);
+        TextView sub = row.findViewById(R.id.proRowSubtitle);
+        if (sub != null) {
+            if (subtitleRes != 0) {
+                sub.setText(subtitleRes);
+                sub.setVisibility(View.VISIBLE);
+            } else {
+                sub.setVisibility(View.GONE);
+            }
+        }
         row.setOnClickListener(listener);
         return row;
     }
@@ -398,6 +416,8 @@ public final class LauncherSettingsActivity extends Activity {
         }
         settingsScroll = findViewById(R.id.settingsScroll);
         activeCategoryTitle = findViewById(R.id.activeCategoryTitle);
+        activeCategorySubtitle = findViewById(R.id.activeCategorySubtitle);
+        railRamValue = findViewById(R.id.railRamValue);
         selectCategory(0, false);
     }
 
@@ -406,12 +426,15 @@ public final class LauncherSettingsActivity extends Activity {
         activeCategory = index;
         int[] titles = {R.string.settings_category_ui, R.string.settings_category_safety,
                 R.string.settings_category_utils, R.string.settings_category_system};
+        int[] subs = {R.string.settings_cat_ui_sub, R.string.settings_cat_safety_sub,
+                R.string.settings_cat_utils_sub, R.string.settings_cat_system_sub};
         for (int i = 0; i < categoryButtons.length; i++) {
             categoryButtons[i].setSelected(i == index);
             setCategoryDot(categoryButtons[i], i == index);
             categoryContents[i].setVisibility(i == index ? View.VISIBLE : View.GONE);
         }
         activeCategoryTitle.setText(titles[index]);
+        if (activeCategorySubtitle != null) activeCategorySubtitle.setText(subs[index]);
 
         int firstRow = firstVisibleFocusableId(categoryContents[index]);
         for (View button : categoryButtons) button.setNextFocusRightId(firstRow);
@@ -640,9 +663,10 @@ public final class LauncherSettingsActivity extends Activity {
         }
         labels[PIN_WINDOW_PRESETS.length] = getString(R.string.pro_custom_time_window);
 
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(R.string.pro_pin_window_title)
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+        TvDialog.showSingleChoice(this,
+                getString(R.string.pro_pin_window_title),
+                labels, checked,
+                (dialog, which) -> {
                     dialog.dismiss();
                     if (which < PIN_WINDOW_PRESETS.length) {
                         ProPrefs.setPinLockWindow(
@@ -651,9 +675,9 @@ public final class LauncherSettingsActivity extends Activity {
                     } else {
                         showTimeWindowStepperDialog(currentStart, currentEnd);
                     }
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                },
+                null, null,
+                getString(android.R.string.cancel), Dialog::dismiss);
     }
 
     private void showLockedAppsPicker() {
@@ -670,19 +694,20 @@ public final class LauncherSettingsActivity extends Activity {
             labels[i] = option.label;
             checked[i] = selected.contains(option.packageName);
         }
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(R.string.pro_locked_apps_title)
-                .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> {
+        TvDialog.showMultiChoice(this,
+                getString(R.string.pro_locked_apps_title),
+                labels, checked,
+                (which, isChecked) -> {
                     String pkg = apps.get(which).packageName;
                     if (isChecked) selected.add(pkg);
                     else selected.remove(pkg);
-                })
-                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                },
+                getString(android.R.string.ok), d -> {
+                    d.dismiss();
                     ProPrefs.setLockedApps(this, selected);
                     applyProChange();
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                },
+                getString(android.R.string.cancel));
     }
 
     private void showAutoLaunchTimePicker() {
@@ -695,9 +720,10 @@ public final class LauncherSettingsActivity extends Activity {
         }
         labels[AUTO_LAUNCH_TIME_PRESETS.length] = getString(R.string.pro_custom_time);
 
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(R.string.pro_auto_launch_time_title)
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+        TvDialog.showSingleChoice(this,
+                getString(R.string.pro_auto_launch_time_title),
+                labels, checked,
+                (dialog, which) -> {
                     dialog.dismiss();
                     if (which < AUTO_LAUNCH_TIME_PRESETS.length) {
                         ProPrefs.setAutoLaunchTimeMin(this, AUTO_LAUNCH_TIME_PRESETS[which]);
@@ -705,9 +731,9 @@ public final class LauncherSettingsActivity extends Activity {
                     } else {
                         showSingleTimeStepperDialog(currentMin);
                     }
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                },
+                null, null,
+                getString(android.R.string.cancel), Dialog::dismiss);
     }
 
     private void showAutoLaunchAppPicker() {
@@ -727,15 +753,16 @@ public final class LauncherSettingsActivity extends Activity {
                     : option.label;
             if (option.packageName.equals(current)) checked = i;
         }
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(R.string.pro_auto_launch_app_title)
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+        TvDialog.showSingleChoice(this,
+                getString(R.string.pro_auto_launch_app_title),
+                labels, checked,
+                (dialog, which) -> {
                     dialog.dismiss();
                     ProPrefs.setAutoLaunchPackage(this, apps.get(which).packageName);
                     applyProChange();
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                },
+                null, null,
+                getString(android.R.string.cancel), Dialog::dismiss);
     }
 
     private void showRemoteHotkeysPicker() {
@@ -749,31 +776,34 @@ public final class LauncherSettingsActivity extends Activity {
             rows[i + 1] = getString(R.string.pro_state_with_detail,
                     hotkeyFullName(key), hotkeyTargetLabel(target));
         }
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(R.string.pro_hotkeys_title)
-                .setItems(rows, (dialog, which) -> {
+        TvDialog.showSingleChoice(this,
+                getString(R.string.pro_hotkeys_title),
+                rows, -1,
+                (dialog, which) -> {
+                    dialog.dismiss();
                     if (which == 0) showRemoteKeyCaptureDialog();
                     else showHotkeyTargetPicker(keys.get(which - 1));
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                },
+                null, null,
+                getString(android.R.string.cancel), Dialog::dismiss);
     }
 
     private void showRemoteKeyCaptureDialog() {
         final boolean[] captured = {false};
         HomeKeyService.capturingRemoteKey = true;
-        AlertDialog dialog = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(R.string.pro_hotkey_capture_title)
-                .setMessage(R.string.pro_hotkey_capture_message)
-                .setNegativeButton(android.R.string.cancel, (d, w) -> {
+        Dialog dialog = TvDialog.showMessage(this,
+                getString(R.string.pro_hotkey_capture_title),
+                getString(R.string.pro_hotkey_capture_message),
+                null, null,
+                getString(android.R.string.cancel), d -> {
+                    HomeKeyService.capturingRemoteKey = false;
+                    d.dismiss();
+                    showRemoteHotkeysPicker();
+                },
+                d -> {
                     HomeKeyService.capturingRemoteKey = false;
                     showRemoteHotkeysPicker();
-                })
-                .setOnCancelListener(d -> {
-                    HomeKeyService.capturingRemoteKey = false;
-                    showRemoteHotkeysPicker();
-                })
-                .create();
+                });
         dialog.setOnDismissListener(d -> HomeKeyService.capturingRemoteKey = false);
         dialog.setOnKeyListener((d, keyCode, event) -> {
             if (event == null) return false;
@@ -799,7 +829,6 @@ public final class LauncherSettingsActivity extends Activity {
             showHotkeyTargetPicker(token);
             return true;
         });
-        dialog.show();
     }
 
     private void showHotkeyTargetPicker(String keyName) {
@@ -826,16 +855,20 @@ public final class LauncherSettingsActivity extends Activity {
                 break;
             }
         }
-        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(hotkeyFullName(keyName))
-                .setSingleChoiceItems(labels.toArray(new String[0]), checked, (dialog, which) -> {
+        TvDialog.showSingleChoice(this,
+                hotkeyFullName(keyName),
+                labels.toArray(new String[0]), checked,
+                (dialog, which) -> {
                     dialog.dismiss();
                     ProPrefs.setHotkey(this, keyName, targets.get(which));
                     applyProChange();
                     showRemoteHotkeysPicker();
-                })
-                .setNegativeButton(android.R.string.cancel, (dialog, which) -> showRemoteHotkeysPicker())
-                .show();
+                },
+                null, null,
+                getString(android.R.string.cancel), dialog -> {
+                    dialog.dismiss();
+                    showRemoteHotkeysPicker();
+                });
     }
 
     private void showSingleTimeStepperDialog(int initialMin) {
@@ -847,16 +880,15 @@ public final class LauncherSettingsActivity extends Activity {
         container.setPadding(pad, pad, pad, pad / 2);
         container.addView(stepper.root);
 
-        AlertDialog dialog = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(R.string.pro_auto_launch_time_title)
-                .setView(container)
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
+        TvDialog.showCustomView(this,
+                getString(R.string.pro_auto_launch_time_title),
+                container,
+                getString(android.R.string.ok), d -> {
+                    d.dismiss();
                     ProPrefs.setAutoLaunchTimeMin(this, stepper.minuteOfDay);
                     applyProChange();
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        dialog.show();
+                },
+                getString(android.R.string.cancel), Dialog::dismiss);
         stepper.firstFocus.requestFocus();
     }
 
@@ -880,22 +912,19 @@ public final class LauncherSettingsActivity extends Activity {
         container.addView(arrow);
         container.addView(endStepper.root);
 
-        AlertDialog dialog = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle(R.string.pro_pin_window_title)
-                .setView(container)
-                .setPositiveButton(android.R.string.ok, null)
-                .setNegativeButton(android.R.string.cancel, null)
-                .create();
-        dialog.show();
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            if (startStepper.minuteOfDay == endStepper.minuteOfDay) {
-                Toast.makeText(this, R.string.pro_pin_window_invalid, Toast.LENGTH_SHORT).show();
-                return;
-            }
-            dialog.dismiss();
-            ProPrefs.setPinLockWindow(this, startStepper.minuteOfDay, endStepper.minuteOfDay);
-            applyProChange();
-        });
+        TvDialog.showCustomView(this,
+                getString(R.string.pro_pin_window_title),
+                container,
+                getString(android.R.string.ok), d -> {
+                    if (startStepper.minuteOfDay == endStepper.minuteOfDay) {
+                        Toast.makeText(this, R.string.pro_pin_window_invalid, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    d.dismiss();
+                    ProPrefs.setPinLockWindow(this, startStepper.minuteOfDay, endStepper.minuteOfDay);
+                    applyProChange();
+                },
+                getString(android.R.string.cancel), Dialog::dismiss);
         startStepper.firstFocus.requestFocus();
     }
 
@@ -1027,9 +1056,10 @@ public final class LauncherSettingsActivity extends Activity {
         String current = choices.getString(Config.WALLPAPER_CHOICE_KEY, null);
         int checked = "none".equals(current) ? images.size()
                 : indexOf(images, current);
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.wallpaper_label)
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+        TvDialog.showSingleChoice(this,
+                getString(R.string.wallpaper_label),
+                labels, checked,
+                (dialog, which) -> {
                     dialog.dismiss();
                     if (which == images.size()) {
                         choices.edit().putString(Config.WALLPAPER_CHOICE_KEY, "none").apply();
@@ -1040,14 +1070,14 @@ public final class LauncherSettingsActivity extends Activity {
                     changed();
                     Toast.makeText(this, R.string.wallpaper_applied, Toast.LENGTH_SHORT).show();
                     refresh();
-                })
-                .setNeutralButton(R.string.wallpaper_theme_default, (dialog, which) -> {
+                },
+                getString(R.string.wallpaper_theme_default), dialog -> {
+                    dialog.dismiss();
                     choices.edit().remove(Config.WALLPAPER_CHOICE_KEY).apply();
                     changed();
                     refresh();
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                },
+                getString(android.R.string.cancel), Dialog::dismiss);
     }
 
     /** Off, then every app with a TV entry point by name. Saved at once; it is read on the next boot. */
@@ -1061,9 +1091,10 @@ public final class LauncherSettingsActivity extends Activity {
             labels[i + 1] = apps.get(i).label;
             if (apps.get(i).packageName.equals(current)) checked = i + 1;
         }
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.open_on_start_label)
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+        TvDialog.showSingleChoice(this,
+                getString(R.string.open_on_start_label),
+                labels, checked,
+                (dialog, which) -> {
                     dialog.dismiss();
                     if (which == 0) choices.edit().remove(OpenOnStart.KEY).apply();
                     else {
@@ -1071,9 +1102,9 @@ public final class LauncherSettingsActivity extends Activity {
                         choices.edit().putString(OpenOnStart.KEY, apps.get(which - 1).packageName).apply();
                     }
                     refresh();
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                },
+                null, null,
+                getString(android.R.string.cancel), Dialog::dismiss);
     }
 
     private List<ProSettingsHelper.AppOption> queryLaunchableApps(
@@ -1225,6 +1256,11 @@ public final class LauncherSettingsActivity extends Activity {
         revealChild(autoLaunchTimeRow, autoLaunchToggleRow, autoEnabled);
         revealChild(autoLaunchAppRow, autoLaunchToggleRow, autoEnabled);
         long freeMb = MemInfo.availableMb();
+        if (railRamValue != null) {
+            railRamValue.setText(freeMb >= 0
+                    ? getString(R.string.settings_rail_ram_value, freeMb)
+                    : "-- MB");
+        }
         setProRowSummary(boostNowRow, freeMb >= 0
                 ? getString(R.string.quick_boost_subtitle, freeMb)
                 : getString(R.string.quick_boost_hint));
@@ -1315,11 +1351,11 @@ public final class LauncherSettingsActivity extends Activity {
         try {
             startActivity(new Intent(Settings.ACTION_DREAM_SETTINGS));
         } catch (ActivityNotFoundException | SecurityException e) {
-            new AlertDialog.Builder(this)
-                    .setTitle(getString(R.string.standby_dream_title))
-                    .setMessage(getString(R.string.standby_dream_fallback, getPackageName()))
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show();
+            TvDialog.showMessage(this,
+                    getString(R.string.standby_dream_title),
+                    getString(R.string.standby_dream_fallback, getPackageName()),
+                    getString(android.R.string.ok), Dialog::dismiss,
+                    null, null, null);
         }
     }
 

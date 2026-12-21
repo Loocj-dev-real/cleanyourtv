@@ -47,7 +47,7 @@ public class SingleAppPolicyTest {
     }
 
     @Test
-    public void targetsToKillNeverIncludesProtectedLauncherSelfOrNonMedia() {
+    public void targetsToKillProtectsSystemCoreAndKillsAnyThirdPartyApp() {
         assertEquals(Collections.emptyList(),
                 SingleAppPolicy.targetsToKillOnOpen(LAUNCHER, YOUTUBE, LAUNCHER));
         assertEquals(Collections.emptyList(),
@@ -57,11 +57,26 @@ public class SingleAppPolicyTest {
         assertEquals(Collections.emptyList(),
                 SingleAppPolicy.targetsToKillOnOpen("com.android.settings", YOUTUBE, LAUNCHER));
         assertEquals(Collections.emptyList(),
-                SingleAppPolicy.targetsToKillOnOpen(YOUTUBE, YOUTUBE, LAUNCHER));
+                SingleAppPolicy.targetsToKillOnOpen("com.google.android.gms", YOUTUBE, LAUNCHER));
         assertEquals(Collections.emptyList(),
-                SingleAppPolicy.targetsToKillOnOpen("com.example.calculator", YOUTUBE, LAUNCHER));
+                SingleAppPolicy.targetsToKillOnOpen("com.google.android.inputmethod.latin", YOUTUBE, LAUNCHER));
+        assertEquals(Collections.emptyList(),
+                SingleAppPolicy.targetsToKillOnOpen("com.tcl.tvinput", YOUTUBE, LAUNCHER));
+        assertEquals(Collections.emptyList(),
+                SingleAppPolicy.targetsToKillOnOpen("com.mediatek.wwtv.tvcenter", YOUTUBE, LAUNCHER));
+        assertEquals(Collections.emptyList(),
+                SingleAppPolicy.targetsToKillOnOpen(YOUTUBE, YOUTUBE, LAUNCHER));
+        assertEquals(Collections.singletonList("com.example.calculator"),
+                SingleAppPolicy.targetsToKillOnOpen("com.example.calculator", LAUNCHER, LAUNCHER));
+        assertEquals(Collections.singletonList("com.example.game"),
+                SingleAppPolicy.targetsToKillOnOpen("com.example.game", YOUTUBE, LAUNCHER));
         assertEquals(Collections.emptyList(),
                 SingleAppPolicy.targetsToKillOnOpen(null, YOUTUBE, LAUNCHER));
+
+        assertTrue(SingleAppPolicy.isTrackableApp("com.example.game", LAUNCHER));
+        assertFalse(SingleAppPolicy.isTrackableApp(LAUNCHER, LAUNCHER));
+        assertFalse(SingleAppPolicy.isTrackableApp("com.android.tv.settings", LAUNCHER));
+        assertFalse(SingleAppPolicy.isTrackableApp("com.antigem.ch.vtv1", LAUNCHER));
     }
 
     @Test

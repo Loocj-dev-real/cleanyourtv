@@ -85,4 +85,27 @@ public class StandbySpecTest {
         assertTrue(seen.contains(0));
         assertTrue(seen.contains(max));
     }
+
+    @Test
+    public void safeShiftNeverMovesChildOutsideParentMinusOverscanMargin() {
+        int parentW = 1280, childW = 360, margin = 96;
+        int maxAllowedX = (parentW - childW) / 2 - margin;
+        int effectiveX = Math.min(StandbySpec.SHIFT_X_MAX, maxAllowedX);
+        for (int i = -500; i <= 500; i += 7) {
+            int sx = StandbySpec.safeShift(i, StandbySpec.SHIFT_X_MAX, parentW, childW, margin);
+            assertTrue("sx=" + sx, Math.abs(sx) <= effectiveX);
+        }
+
+        // Narrow screen / wide clock text clamps strictly below SHIFT_X_MAX.
+        int tightParent = 420, wideChild = 300, tightMargin = 40;
+        for (int i = -100; i <= 100; i++) {
+            int sx = StandbySpec.safeShift(i, StandbySpec.SHIFT_X_MAX, tightParent, wideChild, tightMargin);
+            assertTrue("tight sx=" + sx, Math.abs(sx) <= 20);
+        }
+
+        // Unmeasured views or zero slack return 0 instead of pushing text off-screen.
+        assertEquals(0, StandbySpec.safeShift(42, StandbySpec.SHIFT_X_MAX, 0, 200, 48));
+        assertEquals(0, StandbySpec.safeShift(42, StandbySpec.SHIFT_X_MAX, 300, 320, 48));
+        assertEquals(0, StandbySpec.safeShift(42, StandbySpec.SHIFT_X_MAX, 400, 320, 50));
+    }
 }

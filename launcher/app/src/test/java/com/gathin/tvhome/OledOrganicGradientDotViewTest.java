@@ -10,15 +10,16 @@ public class OledOrganicGradientDotViewTest {
     private static final float EPS = 1e-4f;
 
     @Test public void gridAndDotGeometryMatchTheSpec() {
-        assertEquals(52, OledOrganicMath.COLS);
-        assertEquals(29, OledOrganicMath.ROWS);
-        assertEquals(0.078f, OledOrganicMath.DOT_MIN_R_FACTOR, EPS);
-        assertEquals(0.168f, OledOrganicMath.DOT_MAX_R_FACTOR, EPS);
+        assertEquals(36, OledOrganicMath.COLS);
+        assertEquals(20, OledOrganicMath.ROWS);
+        assertEquals(0.088f, OledOrganicMath.DOT_MIN_R_FACTOR, EPS);
+        assertEquals(0.19f, OledOrganicMath.DOT_MAX_R_FACTOR, EPS);
         assertEquals(0.16f, OledOrganicMath.BASE_INTENSITY, EPS);
         assertEquals(0.03f, OledOrganicMath.SKIP_INTENSITY, EPS);
-        assertEquals(0.11, OledOrganicMath.GRADIENT_ROTATION_RAD_PER_SEC, 1e-9);
-        assertEquals(24, OledOrganicMath.FPS_HOME);
-        assertEquals(18, OledOrganicMath.FPS_STANDBY);
+        assertEquals(0.30, OledOrganicMath.HOME_TIME_SCALE, 1e-9);
+        assertEquals(0.032, OledOrganicMath.GRADIENT_ROTATION_RAD_PER_SEC, 1e-9);
+        assertEquals(12, OledOrganicMath.FPS_HOME);
+        assertEquals(8, OledOrganicMath.FPS_STANDBY);
         assertEquals(0.65f, OledOrganicMath.STANDBY_BRIGHTNESS, EPS);
         assertEquals(0.55f, OledOrganicMath.STANDBY_TIME_SCALE, EPS);
         assertEquals(0.36f, OledOrganicMath.SCRIM_END_FRACTION, EPS);
@@ -65,8 +66,8 @@ public class OledOrganicGradientDotViewTest {
         assertEquals(1f, frame.gCos, EPS);
         assertEquals(0f, frame.gSin, EPS);
         OledOrganicMath.updateFrame(frame, 1d);
-        assertEquals(Math.cos(0.11), frame.gCos, EPS);
-        assertEquals(Math.sin(0.11), frame.gSin, 1e-3);
+        assertEquals(Math.cos(0.032), frame.gCos, EPS);
+        assertEquals(Math.sin(0.032), frame.gSin, 1e-3);
     }
 
     @Test public void dotsBatchIntoFixedGroups() {

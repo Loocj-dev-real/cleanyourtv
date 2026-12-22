@@ -58,11 +58,16 @@ public class OledOrganicGradientDotView extends View {
     private boolean active = true;
     private boolean ignoreWindowFocus;
     private boolean isAnimating;
+    private boolean tempPaused;
     private double accumulatedTimeSec;
     private long lastFrameNanos;
 
     private final Runnable frameRunnable = () -> {
         if (isAnimating && getVisibility() == VISIBLE) invalidate();
+    };
+    private final Runnable resumeTempPauseRunnable = () -> {
+        tempPaused = false;
+        if (canAnimate()) resumeAnimation();
     };
 
     public OledOrganicGradientDotView(Context context, AttributeSet attrs) {
@@ -169,7 +174,16 @@ public class OledOrganicGradientDotView extends View {
     }
 
     private boolean canAnimate() {
-        return active && (ignoreWindowFocus || hasWindowFocus());
+        return active && !tempPaused && (ignoreWindowFocus || hasWindowFocus());
+    }
+
+    /** Pause rendering briefly while D-pad keys are firing so UI/GPU focus moves stay instant. */
+    void pauseTemporarily(long durationMs) {
+        if (durationMs <= 0L) return;
+        tempPaused = true;
+        pauseAnimation();
+        removeCallbacks(resumeTempPauseRunnable);
+        postDelayed(resumeTempPauseRunnable, durationMs);
     }
 
     void setIgnoreWindowFocus(boolean ignore) {
@@ -193,6 +207,8 @@ public class OledOrganicGradientDotView extends View {
 
     /** Release the animation and scrim shader while Home is stopped under memory pressure. */
     void releaseGraphicsForBackground() {
+        tempPaused = false;
+        removeCallbacks(resumeTempPauseRunnable);
         pauseAnimation();
         cancelGradientAnimation();
         leftScrimPaint.setShader(null);
@@ -207,6 +223,8 @@ public class OledOrganicGradientDotView extends View {
 
     @Override
     protected void onDetachedFromWindow() {
+        tempPaused = false;
+        removeCallbacks(resumeTempPauseRunnable);
         pauseAnimation();
         cancelGradientAnimation();
         super.onDetachedFromWindow();

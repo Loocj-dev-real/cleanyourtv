@@ -1750,8 +1750,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // A real key, not onUserInteraction: that also runs when the firmware starts Live TV over Home at power-on.
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
             HomeKeyService.keyOnHome();
-            // Any remote key wakes the wave and restarts its 45 s idle countdown.
-            if (oledMode) oledMatrix.onUserInteraction();
+            int kc = event.getKeyCode();
+            boolean dpadKey = kc == KeyEvent.KEYCODE_DPAD_UP || kc == KeyEvent.KEYCODE_DPAD_DOWN
+                    || kc == KeyEvent.KEYCODE_DPAD_LEFT || kc == KeyEvent.KEYCODE_DPAD_RIGHT;
+            if (oledMode && oledMatrix != null) {
+                if (dpadKey) oledMatrix.pauseTemporarily(250L);
+                else oledMatrix.onUserInteraction();
+            }
         }
         if (homeIgnoreChannelKeys && RemoteKeys.isChannelKey(event.getKeyCode())) return true;
         // Handle hardware hotkeys on Home when filtering is paused or the firmware sends vendor keys here directly.
